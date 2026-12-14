@@ -2,7 +2,7 @@
 
 ## Current status
 
-Phase 1 project skeleton is complete. The workspace has a minimal SvelteKit 3 application foundation and local Supabase CLI configuration. Product routes, features, database schema, and migrations are intentionally not implemented.
+Phase 1 project skeleton is complete. Phase 2 database schema, access policies, database triggers, Storage configuration, seed data, and a pgTAP verification file have been added. Product UI and application routes remain unimplemented.
 
 ## Phase 1 delivered
 
@@ -11,7 +11,7 @@ Phase 1 project skeleton is complete. The workspace has a minimal SvelteKit 3 ap
 - Typed environment definitions in `src/env.ts`. Public Supabase URL and publishable key are explicitly public; `SUPABASE_SECRET_KEY` is private and accessed only through a `.server.ts` module boundary. `.env.example` contains placeholders.
 - Server-hook Content Security Policy with `frame-ancestors`, Referrer-Policy, and `X-Content-Type-Options: nosniff`.
 - Vitest coverage for rendering the starter home page and applying security headers.
-- Supabase CLI configuration in `supabase/config.jsonc`, public signup disabled for local Auth, and a tracked empty `supabase/migrations/` directory. No blank or product schema migration was added.
+- Supabase CLI configuration in `supabase/config.jsonc` with public signup disabled for local Auth. Phase 2 schema migrations are tracked under `supabase/migrations/`.
 - GitHub Actions workflow with read-only repository permissions, lockfile-based `npm ci`, lint, typecheck, tests, and build. No secrets are requested or passed to pull-request jobs.
 - Dependabot configuration for npm and GitHub Actions.
 - English local setup and repository security settings instructions in `README.md`.
@@ -38,5 +38,18 @@ On the repository page, select **Settings > Security > Code security and analysi
 ## Not started
 
 - Public or admin product routes and features.
-- Supabase schema migrations, RLS policies, production Auth configuration, or Storage policies.
 - Manual visual/mobile QA for product screens; there are no product screens in this phase.
+
+## Phase 2 delivered
+
+- Added sequential migrations for the documented application tables, constraints, indexes, explicit grants, RLS policies, timestamp/actor triggers, content revisions, sensitive-change audit records, slug redirects, and Storage buckets/policies.
+- Added `supabase/seed.sql` with fictional Indonesian Manggala Utama pilot content for settings, About, schedules, FAQs, a Dhamma quote, posts, an event, and a program. Seed runs with `session_replication_role` set to `replica` and restores it to `origin` at the end; seeded author IDs are fixture UUIDs because no Auth user is created.
+- Added `supabase/tests/rls_verification.test.sql` for RLS enablement and grants, anonymous/public policy coverage, authenticated users without profiles, editor active state, owner/editor MFA assurance levels, and Storage bucket constraints.
+- Public signup remains disabled in local `supabase/config.jsonc`. Production Auth signup must also be disabled in the Supabase Dashboard under **Authentication > Settings > User Signups**.
+
+## Phase 2 validation and remaining work
+
+- Docker is unavailable, so migrations and pgTAP tests were not run against a local Supabase database. SQL integration behavior remains to be verified in an environment with Supabase CLI and Docker.
+- The Phase 2 pgTAP file was added but not executed. The lint, typecheck, test, and build scripts were not rerun for this finalization.
+- The seed intentionally has no Auth or Storage fixture setup. Its creator UUIDs are placeholders and must be reconciled with an invited staff profile before relying on those seeded rows where referential integrity is checked.
+- Validate the production Dashboard signup setting and review the migration/test results against a disposable Supabase project before deployment.
