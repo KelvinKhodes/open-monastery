@@ -2,7 +2,7 @@
 
 ## Current status
 
-Phase 1 project skeleton, Phase 2 database foundation, and Phase 3 staff authentication and admin shell are complete. Public product routes and admin content-management workflows remain unimplemented.
+Phase 1 project skeleton, Phase 2 database foundation, Phase 3 staff authentication and admin shell, and Phase 4 public website are complete. Admin content-management workflows remain unimplemented.
 
 ## Phase 1 delivered
 
@@ -35,9 +35,9 @@ Run the checks with Node.js `22.23.2`:
 
 On the repository page, select **Settings > Security > Code security and analysis** and enable **Dependabot alerts** and **Dependabot security updates**. Then select **Settings > Security > Advanced Security** (or **Code security and analysis** on some accounts), click **Enable** under **Secret Protection**, confirm, and enable **Secret scanning** and **Push protection** if offered. Availability depends on repository visibility and GitHub plan; public repositories receive secret scanning automatically.
 
-## Not started
+## Remaining work before release
 
-- Public product routes and admin content-management workflows.
+- Admin content-management workflows.
 - End-to-end authentication verification against a live Supabase project.
 - Authenticated dashboard and MFA visual QA; only the unauthenticated login page was checked at 360 CSS pixels.
 
@@ -69,3 +69,18 @@ On the repository page, select **Settings > Security > Code security and analysi
 - The login route returned HTTP 200 and was checked at 360 CSS pixels with no horizontal page overflow.
 - Live Auth enrollment/sign-in was not run because no project credentials or running local Supabase stack were available. Docker is unavailable in this environment.
 - Before deployment, run the Auth flow against a disposable Supabase project with public signup disabled and confirm TOTP enrollment, `aal2` protection, inactive-profile sign-out, and owner/editor access.
+
+## Phase 4 delivered
+
+- Added the public site shell with Indonesian navigation, footer, Manggala default branding, all four design presets, active announcement banner, and safe default settings when Supabase is absent or unavailable.
+- Added fail-soft public data helpers with narrow selects and published, non-deleted, publication-time filters. Timed announcements and volunteer registration are evaluated against the current request time.
+- Added the homepage with the daily Dhammapada quote and PNG canvas download, schedule/address summary, upcoming events, programs, latest news, About, gallery, volunteer, and donation calls to action.
+- Added public About, News, Articles, Events, Programs, Schedule, Gallery, Donation, FAQ, Contact, and Dhamma routes, including detail pages, pagination/search, safe redirects, SEO metadata, and accessible gallery viewing.
+- Added an allowlist Tiptap renderer that escapes text, validates link schemes and document structure, and displays a fallback for invalid rich text.
+- Added unit coverage for public data fallbacks, announcement and volunteer time windows, and rich-text formatting/sanitization.
+
+## Phase 4 validation and remaining work
+
+- With Node.js `22.23.2`, `npm run lint`, `npm run typecheck`, `npm run test`, and `npm run build` all passed. Vitest passed 4 files and 12 tests; `svelte-check` reported 0 errors and 0 warnings.
+- Browser checked 360 CSS pixel behavior across public collection pages and aliases. No horizontal overflow was detected, the mobile menu opened with an updated expanded state, collection routes returned 200, and missing detail records returned 404 rather than 500.
+- No live Supabase project was configured, so public content, Storage media, and RLS behavior were not integration-tested. Verify with a disposable Supabase project and review contrast, keyboard behavior, and screen-reader output before release.

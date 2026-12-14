@@ -12,7 +12,7 @@ const contentSecurityPolicy = [
 	"form-action 'self'",
 	"script-src 'self' 'unsafe-inline'",
 	"style-src 'self' 'unsafe-inline'",
-	"img-src 'self' data:",
+	"img-src 'self' data: https://*.supabase.co",
 	"font-src 'self' data:",
 	"connect-src 'self' http://127.0.0.1:54321 http://localhost:54321 ws://127.0.0.1:54321 ws://localhost:54321 https://*.supabase.co wss://*.supabase.co"
 ].join('; ');
@@ -30,10 +30,6 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.user = null;
 	event.locals.assuranceLevel = null;
 	event.locals.profile = null;
-
-	if (Boolean(PUBLIC_SUPABASE_URL) !== Boolean(PUBLIC_SUPABASE_PUBLISHABLE_KEY)) {
-		error(503, 'Supabase is not configured correctly.');
-	}
 
 	if (PUBLIC_SUPABASE_URL && PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
 		event.locals.supabase = createServerSupabaseClient(event.cookies, (headers) =>
