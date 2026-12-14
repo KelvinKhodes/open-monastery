@@ -2,41 +2,41 @@
 
 ## Current status
 
-Phase 0 documentation is complete, including the requested alignment for upcoming phases, and is prepared for review. The workspace began without an application scaffold or package manifest. No application code, dependencies, or database migrations have been created.
+Phase 1 project skeleton is complete. The workspace has a minimal SvelteKit 3 application foundation and local Supabase CLI configuration. Product routes, features, database schema, and migrations are intentionally not implemented.
 
-## Documentation delivered
+## Phase 1 delivered
 
-- `AGENTS.md`: stack, npm command expectations, target layout, hard rules, and workflow.
-- `.github/instructions/database.instructions.md`: database and RLS guidance.
-- `.github/instructions/svelte.instructions.md`: SvelteKit and mobile-first guidance.
-- `.github/instructions/security.instructions.md`: security-sensitive implementation guidance.
-- `docs/PRD.md`: personas, scope, user stories, and acceptance criteria.
-- `docs/ARCHITECTURE.md`: route map, proposed full schema, announcements, redirects, append-only audit logs, gallery albums, centralized media metadata, future volunteer FK readiness, caching, public/private Storage boundary, and hosting boundary.
-- `docs/SECURITY.md`: threat model, role matrix, table-specific RLS, owner-readable trigger-written audit logs, public/private bucket access, upload rules, and rich-text rendering rules.
-- `docs/DESIGN.md`: theme tokens, typography, components, accessibility, responsive behavior, and strict anti-slop rules.
-- `docs/DECISIONS.md`: fixed requirements and separately labelled architecture proposals.
+- SvelteKit 3 with Svelte 5 runes, strict TypeScript, Tailwind CSS v4, and the Vercel adapter, configured in `vite.config.ts`.
+- npm scripts for development, checking, linting, typechecking, Vitest, and production builds, with `package-lock.json`.
+- Typed environment definitions in `src/env.ts`. Public Supabase URL and publishable key are explicitly public; `SUPABASE_SECRET_KEY` is private and accessed only through a `.server.ts` module boundary. `.env.example` contains placeholders.
+- Server-hook Content Security Policy with `frame-ancestors`, Referrer-Policy, and `X-Content-Type-Options: nosniff`.
+- Vitest coverage for rendering the starter home page and applying security headers.
+- Supabase CLI configuration in `supabase/config.jsonc`, public signup disabled for local Auth, and a tracked empty `supabase/migrations/` directory. No blank or product schema migration was added.
+- GitHub Actions workflow with read-only repository permissions, lockfile-based `npm ci`, lint, typecheck, tests, and build. No secrets are requested or passed to pull-request jobs.
+- Dependabot configuration for npm and GitHub Actions.
+- English local setup and repository security settings instructions in `README.md`.
 
-## Validation completed
+## Validation
 
-- `AGENTS.md` is 64 lines, within the requested approximate 120-line limit.
-- All requested documentation and instruction files are present. The three instruction files have descriptions and scoped `applyTo` globs, and add domain-specific guidance rather than copying the global instructions.
-- Checked the required SvelteKit, Supabase key, RLS, workflow, mobile, and anti-slop rules in `AGENTS.md`.
-- Cross-checked the 17 application tables, including every documented column, `announcements`, `redirects`, `audit_logs`, `gallery_albums`, centralized `media`, `content_revisions`, and future `events.id` to `volunteers.event_id` readiness across architecture and security.
-- Confirmed published-slug changes create permanent 301 mappings; audit rows are trigger-written, append-only, and owner-readable.
-- Confirmed processed public images use the public Storage bucket for CDN delivery, with public reads intentional and staff-only RLS writes. Draft images remain in private Storage. JPEG, PNG, and WebP are the only allowed MIME types, with a 10 MiB size cap, 40-million-pixel ceiling, and required centralized alt text.
-- Confirmed media UUID references cover posts, events, programs, gallery items, About, site logo, and QRIS images, and gallery items require a parent album.
-- Confirmed timed-announcement, schedule, and volunteer-window revalidation guidance.
-- Searched the delivered files for em-dash and text-arrow characters; none were found.
-- Calculated text/background and white-on-primary contrast for the four theme presets. All tested pairs exceed WCAG AA thresholds. Decorative accents are not specified as text colors.
-- Confirmed the workspace contains documentation only.
+Run the checks with Node.js `22.23.2`:
 
-Application build, type-check, tests, and visual viewport checks are not runnable until the application scaffold exists. Do not claim the documented npm scripts pass before they are implemented.
+- `npm ci`: passed from `package-lock.json`; dependency audit reported 0 vulnerabilities.
+- `npm run lint`: passed.
+- `npm run typecheck`: passed; `svelte-check` reported 0 errors and 0 warnings.
+- `npm test`: passed; 2 Vitest files and 2 tests passed.
+- `npm run build`: passed using `@sveltejs/adapter-vercel`.
+- Live local HTTP check: home route returned 200 and included CSP with `frame-ancestors 'none'`, Referrer-Policy, and nosniff headers.
+- Built client assets did not contain a test-only `sb_secret_` sentinel.
+- `npm audit`: passed with 0 vulnerabilities.
+- Supabase CLI initialized the local `config.jsonc`. `supabase start` was not run because Docker is unavailable in this environment.
+- GitHub-hosted CI was not run from this workspace; verify the workflow after pushing.
+
+## Manual GitHub settings
+
+On the repository page, select **Settings > Security > Code security and analysis** and enable **Dependabot alerts** and **Dependabot security updates**. Then select **Settings > Security > Advanced Security** (or **Code security and analysis** on some accounts), click **Enable** under **Secret Protection**, confirm, and enable **Secret scanning** and **Push protection** if offered. Availability depends on repository visibility and GitHub plan; public repositories receive secret scanning automatically.
 
 ## Not started
 
-- Application scaffold and dependencies.
-- Supabase schema migrations, RLS policies, Auth configuration, and Storage policies.
-- Public or admin UI implementation.
-- Runtime, accessibility, responsive viewport, build, and test verification.
-
-After review, update this file as implementation work starts and as each validation becomes executable. Stop at this documentation review; do not begin application implementation without a separate request.
+- Public or admin product routes and features.
+- Supabase schema migrations, RLS policies, production Auth configuration, or Storage policies.
+- Manual visual/mobile QA for product screens; there are no product screens in this phase.

@@ -11,14 +11,16 @@ OpenMonastery is an MIT-licensed website template for Buddhist monasteries. Mang
 
 ## Commands
 
-The workspace has no application scaffold or package manifest yet. A future scaffold should expose these npm scripts:
+Use npm with the committed `package-lock.json`. The scaffold exposes:
 
 - `npm run dev`
 - `npm run check`
+- `npm run lint`
+- `npm run typecheck`
 - `npm run test`
 - `npm run build`
 
-Do not claim these scripts work until the scaffold provides them. Use the smallest relevant verification command.
+Use the smallest relevant verification command and do not claim unrun checks passed.
 
 ## Target layout
 

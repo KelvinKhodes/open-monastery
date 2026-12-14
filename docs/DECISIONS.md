@@ -34,6 +34,6 @@ This log separates fixed product decisions from architectural proposals. Fixed d
 | Event extension | Keep `events.id` as a stable UUID. A future v1.1 volunteer record can reference it with `event_id`; do not store applicant records in v1.0. | Proposed in docs |
 | Media privacy | Keep Storage private. Serve public images through a server route that verifies a published record reference. | Proposed in docs |
 | Timed content | Revalidate schedules and announcements within 30 seconds and account for the next visibility boundary. | Proposed in docs |
-| Package scripts | Document expected standard npm commands: `npm run dev`, `npm run check`, `npm run test`, and `npm run build`. They are not executable until a future scaffold defines them. | Fixed command preference; scripts pending scaffold |
+| Package scripts | Provide `npm run dev`, `npm run check`, `npm run lint`, `npm run typecheck`, `npm run test`, and `npm run build`; use npm and commit `package-lock.json`. | Implemented in Phase 1 |
 
 Before creating application code or migrations, confirm proposed schema details against the actual Supabase and library versions, read current documentation, and review the RLS/storage implementation. Do not treat this documentation as permission to relax any security rule.
