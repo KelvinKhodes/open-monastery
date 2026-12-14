@@ -1,1 +1,34 @@
 @import 'tailwindcss';
+
+:root {
+	--color-background: #f8fbfd;
+	--color-text: #14283d;
+	--color-primary: #14618f;
+	--color-gold: #8a6a32;
+	--color-border: #cfdae2;
+	--color-focus: #8a6a32;
+	--color-muted: #edf2f5;
+	--color-muted-text: #42586b;
+	--color-soft-primary: #e7f2f8;
+	--color-error: #9b1c1c;
+
+	font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+	font-synthesis: none;
+	text-rendering: optimizeLegibility;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	min-width: 20rem;
+	margin: 0;
+	background: var(--color-background);
+	color: var(--color-text);
+}
+
+button,
+input {
+	font: inherit;
+}

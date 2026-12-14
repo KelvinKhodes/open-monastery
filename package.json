@@ -50,5 +50,9 @@
 	},
 	"overrides": {
 		"tar": "^8.1.8"
+	},
+	"dependencies": {
+		"@supabase/ssr": "^0.12.7",
+		"@supabase/supabase-js": "^2.120.0"
 	}
 }

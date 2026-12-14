@@ -1,6 +1,6 @@
 # OpenMonastery
 
-OpenMonastery is an MIT-licensed website template for Buddhist monasteries. The current phase provides the application foundation only; product pages, authentication, and database schema are not implemented yet.
+OpenMonastery is an MIT-licensed website template for Buddhist monasteries. The foundation includes the database schema, staff authentication with TOTP MFA, and an admin shell. Public product pages and content-management workflows remain to be implemented.
 
 ## Requirements
 
@@ -18,15 +18,15 @@ cp .env.example .env
 npm run dev
 ```
 
-The starter route runs without Supabase credentials. When integrating Supabase, replace the example values with the local values reported by `npm run supabase:start` or your Supabase project settings. `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_PUBLISHABLE_KEY` are public values. `SUPABASE_SECRET_KEY` is server-only and must never be added to client code or committed.
+The public starter route runs without Supabase credentials. Admin authentication requires `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_PUBLISHABLE_KEY`, set to the values reported by `npm run supabase:start` or your Supabase project settings. Both are public values. `SUPABASE_SECRET_KEY` is server-only and must never be added to client code or committed; the Phase 3 authentication flow does not use it.
 
 ## Local Supabase
 
-Docker must be running before starting Supabase. The CLI configuration lives in `supabase/`; migrations belong in `supabase/migrations/`. This scaffold intentionally has no schema migration.
+Docker must be running before starting Supabase. The CLI configuration lives in `supabase/`; migrations belong in `supabase/migrations/`. Public signup is disabled in the local Auth configuration. Production Auth signup must also be disabled in the Supabase Dashboard.
 
 ```sh
 npm run supabase:start
-# Create reviewed schema migrations with `npx supabase migration new <name>`.
+# The local stack applies tracked migrations during startup.
 npm run supabase:stop
 ```
 

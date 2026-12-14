@@ -5,7 +5,7 @@ import { handle } from './hooks.server.js';
 describe('server security headers', () => {
 	it('adds the expected security headers to resolved responses', async () => {
 		const response = await handle({
-			event: {} as Parameters<Handle>[0]['event'],
+			event: { locals: {}, url: new URL('http://localhost/') } as Parameters<Handle>[0]['event'],
 			resolve: () => Promise.resolve(new Response('ok'))
 		});
 

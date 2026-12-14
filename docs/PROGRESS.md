@@ -2,7 +2,7 @@
 
 ## Current status
 
-Phase 1 project skeleton is complete. Phase 2 database schema, access policies, database triggers, Storage configuration, seed data, and a pgTAP verification file have been added. Product UI and application routes remain unimplemented.
+Phase 1 project skeleton, Phase 2 database foundation, and Phase 3 staff authentication and admin shell are complete. Public product routes and admin content-management workflows remain unimplemented.
 
 ## Phase 1 delivered
 
@@ -37,8 +37,9 @@ On the repository page, select **Settings > Security > Code security and analysi
 
 ## Not started
 
-- Public or admin product routes and features.
-- Manual visual/mobile QA for product screens; there are no product screens in this phase.
+- Public product routes and admin content-management workflows.
+- End-to-end authentication verification against a live Supabase project.
+- Authenticated dashboard and MFA visual QA; only the unauthenticated login page was checked at 360 CSS pixels.
 
 ## Phase 2 delivered
 
@@ -53,3 +54,18 @@ On the repository page, select **Settings > Security > Code security and analysi
 - The Phase 2 pgTAP file was added but not executed. The lint, typecheck, test, and build scripts were not rerun for this finalization.
 - The seed intentionally has no Auth or Storage fixture setup. Its creator UUIDs are placeholders and must be reconciled with an invited staff profile before relying on those seeded rows where referential integrity is checked.
 - Validate the production Dashboard signup setting and review the migration/test results against a disposable Supabase project before deployment.
+
+## Phase 3 delivered
+
+- Added `@supabase/ssr` and `@supabase/supabase-js`, typed definitions for all application-owned database tables, and separate browser/server Supabase client modules using only public Supabase configuration.
+- Added server-side session initialization, authentication assurance checks, profile activity validation, no-store admin responses, and owner-only route enforcement. Missing or inactive staff profiles are signed out; editors are denied owner-only paths.
+- Added an Indonesian staff login page with generic credential errors and no signup link, plus TOTP enrollment and verification that confirms the resulting session is `aal2`.
+- Added a responsive admin shell and dashboard with role and MFA status.
+- Added Vitest coverage for unauthenticated, MFA-required, missing/inactive profile, identity mismatch, and editor/owner route outcomes.
+
+## Phase 3 validation and remaining work
+
+- Using Node.js `22.23.2`, `npm run lint`, `npm run typecheck`, `npm run test`, and `npm run build` all passed.
+- The login route returned HTTP 200 and was checked at 360 CSS pixels with no horizontal page overflow.
+- Live Auth enrollment/sign-in was not run because no project credentials or running local Supabase stack were available. Docker is unavailable in this environment.
+- Before deployment, run the Auth flow against a disposable Supabase project with public signup disabled and confirm TOTP enrollment, `aal2` protection, inactive-profile sign-out, and owner/editor access.
