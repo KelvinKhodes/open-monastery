@@ -20,7 +20,11 @@
 			<div class="content-grid">
 				{#each data.albums as album (album.id)}
 					{@const preview = data.previewByAlbum[album.id]}
-					{@const image = preview ? data.media[preview.media_id] : undefined}
+					{@const image = album.cover_media_id
+						? data.media[album.cover_media_id]
+						: preview
+							? data.media[preview.media_id]
+							: undefined}
 					<article class="content-card">
 						{#if image}<img
 								class="media-image"

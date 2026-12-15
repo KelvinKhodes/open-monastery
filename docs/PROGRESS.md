@@ -2,7 +2,7 @@
 
 ## Current status
 
-Phase 1 project skeleton, Phase 2 database foundation, Phase 3 staff authentication and admin shell, Phase 4 public website, and Phase 5 content-management workflows are complete.
+Phase 1 project skeleton, Phase 2 database foundation, Phase 3 staff authentication and admin shell, Phase 4 public website, Phase 5 content-management workflows, and Phase 6 media and gallery management are complete.
 
 ## Phase 1 delivered
 
@@ -97,3 +97,17 @@ On the repository page, select **Settings > Security > Code security and analysi
 
 - With Node.js `22.24.0`, `npm run lint`, `npm run typecheck`, `npm run test`, and `npm run build` all passed. `svelte-check` reported 0 errors and 0 warnings; Vitest passed 5 files and 16 tests.
 - Authenticated CRUD, RLS/revision behavior, and 360px visual inspection of admin routes require a configured Supabase staff session; verify these against a disposable Supabase project before release.
+
+## Phase 6 delivered
+
+- Added browser-side image processing that accepts JPEG, PNG, and WebP, resizes images to a maximum 1600px edge, prefers WebP, and falls back to the source JPEG/PNG format when WebP encoding is unavailable.
+- Added server-side signature, MIME, size, and image-dimension checks, strict public/private bucket routing, owner-only donation uploads, and storage cleanup on metadata-write failures.
+- Added the admin media library and upload endpoint with public-image consent, alt text and captions, usage counts across active content and revision snapshots, and referenced-media deletion protection.
+- Added a reusable media picker for posts, events, programs, and About, plus Indonesian album and photo management with cover images, ordering, publication controls, captions, and Trash/restore.
+- Added the Phase 6 migration for the `public-images` and `private-donations` buckets, Storage/database policies, media captions, and gallery covers; updated public gallery and donation QR rendering and security documentation.
+- Added unit coverage for image signatures and limits, bucket role restrictions, and gallery photo ordering. Extended the pgTAP verification for the new bucket settings.
+
+## Phase 6 validation and remaining work
+
+- With Node.js `22.24.0`, `npm run lint`, `npm run typecheck`, `npm run test`, and `npm run build` all passed. `svelte-check` reported 0 errors and 0 warnings; Vitest passed 6 files and 21 tests.
+- Docker and a configured Supabase staff session were unavailable. The migration and pgTAP/RLS checks, authenticated media/gallery workflows, and 360px admin visual inspection still need verification against a disposable Supabase project before release.

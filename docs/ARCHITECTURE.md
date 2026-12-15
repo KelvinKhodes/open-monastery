@@ -34,6 +34,9 @@ The route loaders and server actions are the application boundary: they validate
 | `/admin` | Staff dashboard. |
 | `/admin/posts` | News and Articles over the shared `posts` table, with type and status filters. |
 | `/admin/events`, `/admin/programs` | Event and Program CRUD with publishing and SEO metadata. |
+| `/admin/media` | Staff media library, upload processing, metadata editing, usage checks, and safe deletion. Donation media uploads are owner-only. |
+| `/admin/gallery` | Gallery album listing, creation, publication, Trash, and restore. |
+| `/admin/gallery/[id]` | Album editing and multi-photo management, including captions, order, publication, Trash, and restore. |
 | `/admin/about` | Singleton About page editor. |
 | `/admin/schedules`, `/admin/announcements`, `/admin/faqs`, `/admin/quotes` | Schedule, timed announcement, FAQ, and Dhamma quote CRUD. |
 | `/admin/{posts,events,programs,schedules,announcements,faqs,quotes}/new` | Create content; records are edited at the matching route with their ID. |
@@ -208,6 +211,7 @@ Parent collection for gallery items. Public visibility requires both the album a
 | `title` | `text NOT NULL` |
 | `slug` | `text NOT NULL UNIQUE` among non-trashed rows |
 | `description` | `text NULL` |
+| `cover_media_id` | `uuid NULL`, foreign key to `media.id` with delete restrict |
 | `sort_order` | `integer NOT NULL DEFAULT 0` |
 | `is_published` | `boolean NOT NULL DEFAULT false` |
 | `published_at` | `timestamptz NULL` |
@@ -243,18 +247,19 @@ Central image record referenced by About, posts, events, programs, gallery items
 | Column | Type and constraint |
 |---|---|
 | `id` | `uuid` primary key, generated |
-| `storage_bucket` | `text NOT NULL`, check `site-media-private` or `site-media-public` |
+| `storage_bucket` | `text NOT NULL`, check `site-media-private`, `site-media-public`, `public-images`, or `private-donations` |
 | `storage_path` | `text NOT NULL UNIQUE`, generated opaque object path |
 | `mime_type` | `text NOT NULL`, check `image/jpeg`, `image/png`, or `image/webp` |
 | `file_size_bytes` | `integer NOT NULL`, check between 1 and 10,485,760 |
 | `width` | `integer NOT NULL`, positive decoded image width |
 | `height` | `integer NOT NULL`, positive decoded image height |
 | `alt_text` | `text NOT NULL`, check trimmed value is non-empty |
+| `caption` | `text NOT NULL DEFAULT ''` |
 | `uploaded_by` | `uuid NOT NULL`, foreign key to `profiles.id` |
 | `created_at` | `timestamptz NOT NULL DEFAULT now()` |
 | `updated_at` | `timestamptz NOT NULL DEFAULT now()` |
 
-The application decodes and verifies actual MIME type, file size, and dimensions before inserting or updating this record. Enforce a decoded pixel ceiling of 40 million pixels. Draft or otherwise unpublished assets use the private bucket. After approval for public display, the processed image is placed in the public bucket and the record points to that bucket/path. Never store original user-supplied filenames as paths.
+The browser processes accepted images to a maximum 1600px longest edge and attempts WebP encoding, falling back to a supported JPEG or PNG encoding. The server independently checks magic bytes, declared MIME type, file size, and image dimensions before inserting this record. General content and gallery uploads are immediately readable by URL from `public-images`, only after an explicit staff confirmation. Donation images use `private-donations`; only owners can upload and manage them. A published QR image is exposed to visitors through a short-lived signed URL. Never store original user-supplied filenames as paths.
 
 ### `schedules`
 
@@ -423,13 +428,13 @@ In addition to primary, unique, and foreign-key indexes described above:
 
 ## Storage
 
-Use two buckets. The private `site-media-private` bucket holds uploads and images attached to drafts. The public `site-media-public` bucket holds only processed images intentionally approved for public display. Public bucket downloads are intentionally available to anyone with the object URL, including through the Storage CDN, and do not depend on database RLS. Never place confidential or unpublished-only assets in it.
+The Phase 6 upload flow uses `public-images` for general content/gallery images and `private-donations` for owner-managed donation images. Existing `site-media-private` and `site-media-public` buckets remain supported for previously stored media. `public-images` objects are available to anyone with the URL immediately after the staff member explicitly confirms the public exposure. The private donation bucket permits visitor access only to a published QR image through a short-lived signed URL; other private donation media remains owner-only.
 
-Both buckets use Storage RLS policies for writes. Only active, MFA-assured staff can insert or update; only the appropriate staff roles can delete, and donation QR media is owner-only. Anonymous clients cannot write to either bucket. Public-bucket read access is intentionally public for CDN delivery; private-bucket reads require staff authorization. Do not upload SVG, AVIF, or executable/active content.
+Storage RLS allows active, MFA-assured editors and owners to upload general media. Only owners can upload or manage donation media. Anonymous clients cannot upload, replace, or delete objects. Public-bucket reads are intentionally public for CDN delivery; the private donation bucket only permits reading a currently published QR asset. Do not upload SVG, AVIF, or executable/active content.
 
-Object names are generated, never trusted from the original filename, and namespaced by content type and record UUID. Validate actual decoded file content against the `media` MIME allowlist (`image/jpeg`, `image/png`, `image/webp`), enforce the 10 MiB compressed size limit and 40-million-pixel decoded ceiling, and verify dimensions before inserting the `media` row. Require non-empty `alt_text`. Re-encode processed public images to an allowed format and strip EXIF metadata when the chosen library supports it. Staff previews read from the private bucket only after authorization.
+Object names are generated, never trusted from the original filename, and namespaced by media and uploader UUIDs. Validate file signatures against the declared `media` MIME allowlist (`image/jpeg`, `image/png`, `image/webp`), enforce the 10 MiB compressed size limit and 1600px longest edge, and verify dimensions before inserting the `media` row. Require non-empty `alt_text`. Browser processing re-encodes images and strips EXIF metadata. Staff previews of private images require authorization.
 
-Promotion to the public bucket is an explicit publish-time operation. It verifies the media is attached to content being published, writes a processed object to the public bucket, then updates `media.storage_bucket` and `storage_path`. Never treat an opaque path as authorization. On replacement or permanent Trash purge, remove unreferenced objects through a trusted cleanup path; preserve objects while any content or revision references them. Use immutable, versioned object paths and CDN caching for public images. Public object URLs may remain reachable after unpublishing, so images promoted to the public bucket must be safe to remain public.
+Public image uploads are immediately public, so the admin interface warns and requires explicit confirmation. Content selection accepts only public general-media records, never private donation assets. Media deletion checks content references and relies on foreign-key restrictions as a final guard; storage cleanup is attempted only after the metadata row is safely removed. Use immutable object paths and CDN caching for public images. Public object URLs may remain reachable after content is unpublished.
 
 ## Caching and revalidation
 

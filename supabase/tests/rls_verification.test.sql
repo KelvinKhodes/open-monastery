@@ -1,7 +1,7 @@
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(13);
+SELECT extensions.plan(14);
 
 SET LOCAL session_replication_role = replica;
 INSERT INTO public.profiles (id, role, display_name, is_active) VALUES
@@ -183,6 +183,23 @@ SELECT extensions.ok(
     WHERE id IN ('site-media-private', 'site-media-public')
   ),
   'Both image buckets use the 10 MiB JPEG/PNG/WebP restriction'
+);
+
+SELECT extensions.ok(
+  (
+    SELECT count(*) = 2
+      AND bool_and(file_size_limit = 10485760)
+      AND bool_and(
+        (id = 'public-images' AND public)
+        OR (id = 'private-donations' AND NOT public)
+      )
+      AND bool_and(
+        allowed_mime_types = ARRAY['image/jpeg', 'image/png', 'image/webp']::text[]
+      )
+    FROM storage.buckets
+    WHERE id IN ('public-images', 'private-donations')
+  ),
+  'Phase 6 image buckets use the required visibility and upload restrictions'
 );
 
 SELECT * FROM extensions.finish();

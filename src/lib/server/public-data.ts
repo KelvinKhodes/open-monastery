@@ -79,7 +79,7 @@ export type PublicProgram = Pick<
 
 export type PublicAlbum = Pick<
 	Database['public']['Tables']['gallery_albums']['Row'],
-	'id' | 'title' | 'slug' | 'description' | 'sort_order'
+	'id' | 'title' | 'slug' | 'description' | 'cover_media_id' | 'sort_order'
 >;
 
 export type PublicGalleryItem = Pick<
@@ -378,7 +378,7 @@ export async function listPublicAlbums(client: Client): Promise<PublicAlbum[]> {
 	return safeRead(client, 'gallery albums', [], (supabase) =>
 		supabase
 			.from('gallery_albums')
-			.select('id,title,slug,description,sort_order')
+			.select('id,title,slug,description,cover_media_id,sort_order')
 			.eq('is_published', true)
 			.is('deleted_at', null)
 			.lte('published_at', now)
@@ -391,7 +391,7 @@ export async function getPublicAlbum(client: Client, slug: string): Promise<Publ
 	return safeRead(client, 'gallery album detail', null, (supabase) =>
 		supabase
 			.from('gallery_albums')
-			.select('id,title,slug,description,sort_order')
+			.select('id,title,slug,description,cover_media_id,sort_order')
 			.eq('slug', slug)
 			.eq('is_published', true)
 			.is('deleted_at', null)
@@ -509,18 +509,31 @@ export async function getPublicMedia(
 			.from('media')
 			.select('id,storage_bucket,storage_path,alt_text')
 			.in('id', ids)
-			.eq('storage_bucket', 'site-media-public')
+			.in('storage_bucket', ['site-media-public', 'public-images', 'private-donations'])
 	);
-	return Object.fromEntries(
-		media.map((item) => [
-			item.id,
-			{
-				url: client.storage.from(item.storage_bucket).getPublicUrl(item.storage_path).data
-					.publicUrl,
-				alt_text: item.alt_text
+	const entries = await Promise.all(
+		media.map(async (item) => {
+			if (item.storage_bucket === 'private-donations') {
+				const { data, error: signedError } = await client.storage
+					.from(item.storage_bucket)
+					.createSignedUrl(item.storage_path, 300);
+				if (signedError) {
+					console.error(`Public donation media URL failed (${item.id}): ${signedError.message}`);
+					return null;
+				}
+				return [item.id, { url: data.signedUrl, alt_text: item.alt_text }] as const;
 			}
-		])
+			return [
+				item.id,
+				{
+					url: client.storage.from(item.storage_bucket).getPublicUrl(item.storage_path).data
+						.publicUrl,
+					alt_text: item.alt_text
+				}
+			] as const;
+		})
 	);
+	return Object.fromEntries(entries.filter((entry) => entry !== null));
 }
 
 export async function getPublicRedirect(client: Client, oldPath: string): Promise<string | null> {

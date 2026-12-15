@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import RichTextEditor from '#lib/components/RichTextEditor.svelte';
+	import MediaPicker from '#lib/components/MediaPicker.svelte';
 	import { id as copy } from '#lib/i18n/id.js';
 	import type {
 		AdminField,
@@ -316,6 +317,13 @@
 							value={richTextValue(field)}
 							help={field.help}
 							toolbarLabel={c.formatToolbar}
+						/>
+					{:else if field.kind === 'media'}
+						<MediaPicker
+							media={data.media}
+							name={field.name}
+							label={field.label}
+							value={fieldValue(field)}
 						/>
 					{:else if field.kind === 'checkbox'}
 						<label class="checkbox-field">

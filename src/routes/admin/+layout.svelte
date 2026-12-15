@@ -22,7 +22,9 @@
 			label: id.admin.content.announcements
 		},
 		{ href: resolve('/admin/[resource]', { resource: 'faqs' }), label: id.admin.content.faqs },
-		{ href: resolve('/admin/[resource]', { resource: 'quotes' }), label: id.admin.content.quotes }
+		{ href: resolve('/admin/[resource]', { resource: 'quotes' }), label: id.admin.content.quotes },
+		{ href: resolve('/admin/media'), label: id.admin.media.title },
+		{ href: resolve('/admin/gallery'), label: id.admin.gallery.title }
 	];
 	let isAuthenticationPage = $derived(
 		page.url.pathname === '/admin/login' || page.url.pathname === '/admin/mfa'

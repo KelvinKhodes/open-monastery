@@ -119,6 +119,7 @@ type GalleryAlbumsRow = {
 	title: string;
 	slug: string;
 	description: string | null;
+	cover_media_id: string | null;
 	sort_order: number;
 	is_published: boolean;
 	published_at: string | null;
@@ -148,13 +149,15 @@ type GalleryItemsRow = {
 
 type MediaRow = {
 	id: string;
-	storage_bucket: 'site-media-private' | 'site-media-public';
+	storage_bucket:
+		'site-media-private' | 'site-media-public' | 'public-images' | 'private-donations';
 	storage_path: string;
 	mime_type: 'image/jpeg' | 'image/png' | 'image/webp';
 	file_size_bytes: number;
 	width: number;
 	height: number;
 	alt_text: string;
+	caption: string;
 	uploaded_by: string;
 	created_at: string;
 	updated_at: string;
@@ -325,6 +328,7 @@ export type Database = {
 				| 'width'
 				| 'height'
 				| 'alt_text'
+				| 'caption'
 				| 'uploaded_by'
 			>;
 			schedules: Table<

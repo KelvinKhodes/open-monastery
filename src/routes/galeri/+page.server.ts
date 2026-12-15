@@ -16,9 +16,9 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 	for (const item of previews) {
 		if (!previewByAlbum.has(item.album_id)) previewByAlbum.set(item.album_id, item);
 	}
-	const media = await getPublicMedia(
-		locals.supabase,
-		[...previewByAlbum.values()].map((item) => item.media_id)
-	);
+	const media = await getPublicMedia(locals.supabase, [
+		...albums.map((album) => album.cover_media_id),
+		...[...previewByAlbum.values()].map((item) => item.media_id)
+	]);
 	return { albums, previewByAlbum: Object.fromEntries(previewByAlbum), media, settings };
 };

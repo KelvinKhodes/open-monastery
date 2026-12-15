@@ -21,9 +21,9 @@ Protect staff accounts and private drafts, prevent unauthorized publication or c
 | Anonymous access to staff operations | No public signup; invite-only staff; server authorization; MFA; RLS; no shared caching of admin responses. |
 | Stolen password or session | TOTP MFA required for staff; require an MFA-assured session for admin reads and writes; short-lived sessions where supported; provide owner-controlled deactivation and session revocation. |
 | Role escalation | Roles come from protected `profiles`, never user-editable auth metadata or request fields. Owner-only role changes; prevent removal or deactivation of the last active owner. |
-| Draft, Trash, revision, or media leakage | RLS excludes drafts and trashed rows from anonymous database reads. `content_revisions` and audit logs are staff-restricted. Unpublished media remains in private Storage; public-bucket objects are only approved processed images and are intentionally readable by anyone with the URL. |
+| Draft, Trash, revision, or media leakage | RLS excludes drafts and trashed rows from anonymous database reads. `content_revisions` and audit logs are staff-restricted. Donation media is kept in private Storage; public general-media uploads require explicit confirmation and are intentionally readable by anyone with the URL. |
 | Stored XSS or malicious links | Treat Tiptap JSON as untrusted; allowlist nodes, attributes, and URL schemes; never render arbitrary HTML or executable embeds. |
-| Malicious or oversized upload | Private staging bucket; staff-only Storage write policies; decode and verify content; strict JPEG/PNG/WebP MIME, 10 MiB size, and pixel limits; generated paths; reject SVG and active formats. |
+| Malicious or oversized upload | Strict JPEG/PNG/WebP signature and MIME checks, 10 MiB size and 1600px edge limits, generated paths, server-side role routing, explicit public-image confirmation, and rejection of SVG and active formats. |
 | Unauthorized donation changes | Donation method reads are limited to published entries; only owners can create, edit, publish, restore, or delete donation data. |
 | Secret key exposure or RLS bypass | Publishable key in browser and ordinary data operations; secret key only in trusted server code for narrowly scoped elevated tasks. Authorize and validate each elevated operation explicitly because secret-key clients can bypass RLS. Never use legacy `anon` or `service_role` keys. Do not log environment values. |
 | Stale public content after an edit | Invalidate dependent pages on changes. Use short caching for schedules and timed announcements; evaluate their active window on each request. |
@@ -52,9 +52,9 @@ Protect staff accounts and private drafts, prevent unauthorized publication or c
 | Site settings | Read safe public settings | Read safe public settings; no writes | Read and update |
 | Staff profiles and user administration | Deny | Read own profile only; no role or user management | Read staff list, invite, change role, deactivate, and reactivate subject to last-owner protection |
 | `content_revisions` | Deny | Read and restore revisions for editor-manageable content | Read and restore all supported content revisions |
-| `media` metadata | Read only metadata for public media referenced by published content | Read; upload and manage media for editor-manageable content | Read and manage all media |
-| Private Storage objects | Deny | Upload/read/replace media for editor-manageable content | Upload/read/replace all site media |
-| Public Storage objects | Public read by URL | Public read; staff-only write operations | Public read; staff-only write operations |
+| `media` metadata | Read only metadata referenced by published content | Read and manage general media; published donation QR metadata only | Read and manage all media |
+| `private-donations` Storage objects | Read only a published donation QR through a signed URL | Same limited published-QR read; no writes or management | Upload, read, and manage donation media |
+| `public-images` Storage objects | Public read by URL | Public read; staff-only upload and deletion of unreferenced media | Public read; staff-only upload and deletion of unreferenced media |
 | `redirects` | Read public path mappings | Read; mappings are trigger-maintained | Read; mappings are trigger-maintained |
 | `audit_logs` | Deny | Deny | Read only |
 | Auth identity and MFA factors | Deny | Manage own sign-in and TOTP factor through Auth | Manage own sign-in and TOTP factor through Auth; administer staff through trusted flows |
@@ -73,7 +73,7 @@ Enable RLS on every application table and on relevant `storage.objects` rows. De
 | `programs` | Select only published and non-trashed rows | Editors and owners can read, insert, update, publish, and soft-delete. |
 | `gallery_albums` | Select only published and non-trashed albums | Editors and owners can read, insert, update, publish, and soft-delete. |
 | `gallery_items` | Select only published and non-trashed rows | Editors and owners can read, insert, update, publish, and soft-delete. |
-| `media` | Select metadata only when the image is in `site-media-public` and referenced by a published, non-trashed record | Active staff can read. Editors can manage media for editor-manageable content; owners can manage all media. Donation media writes require owner role. |
+| `media` | Select metadata only when the image is referenced by published, non-trashed public content or a published donation QR | Active staff can read general media. Only owners can read unpublished donation media or change donation records. Editors can manage general media. |
 | `schedules` | Select only published and non-trashed rows | Editors and owners can read, insert, update, publish, and soft-delete. |
 | `announcements` | Select only published, non-trashed rows within `[starts_at, ends_at)` | Editors and owners can read, insert, update, publish, and soft-delete. |
 | `faqs` | Select only published and non-trashed rows | Editors and owners can read, insert, update, publish, and soft-delete. |
@@ -89,15 +89,16 @@ Policy helpers, if used, must be narrowly scoped, avoid recursive profile-policy
 
 ## Upload rules
 
-- Use a private `site-media-private` bucket for uploads attached to drafts or not yet approved for public use. Never grant anonymous reads or writes to this bucket. Staff previews require authenticated staff authorization.
-- Use a public `site-media-public` Storage bucket for processed images approved for published public content. Public reads by object URL are intentional for zero-overhead CDN delivery; Storage RLS does not protect downloads from a public bucket. Never put confidential, draft-only, or unpublished-only assets in it.
-- Enforce Storage RLS write policies on both buckets: only active, MFA-assured staff can upload or replace; delete operations require appropriate staff role; donation media operations are owner-only. Anonymous clients must not upload, replace, or delete objects.
+Phase 6 uses a public `public-images` bucket for general content and gallery uploads. It is readable by anyone with an object URL before publication, so staff must explicitly confirm public exposure during upload and must not put confidential images there. The owner-only `private-donations` bucket stores donation images. Visitors may read only a published donation QR through a short-lived signed URL; editors cannot upload or manage donation images. Existing `site-media-private` and `site-media-public` buckets remain supported for previously stored assets.
+
+- Existing `site-media-private` objects remain private and require staff authorization for previews.
+- Existing `site-media-public` objects remain public for compatibility. Public objects are accessible by URL independently of database RLS; never put confidential images in a public bucket.
+- Enforce Storage RLS on all buckets. Active, MFA-assured editors and owners may upload general images; only owners may write donation assets. Anonymous clients cannot upload, replace, or delete. A public image object may only be deleted after its metadata row has no references and is removed.
 - Allow only `image/jpeg`, `image/png`, and `image/webp`. Reject AVIF, SVG, HTML, scripts, archives, documents, and ambiguous or active formats.
-- Maximum compressed image size is 10 MiB. Decode and inspect the actual file, not just its extension or client MIME claim. Limit decoded dimensions to a maximum of 40 million pixels. Re-encode processed public images to an allowed format and strip EXIF metadata when supported.
-- Generate opaque object names; never use the submitted filename as a storage path. Store the exact bucket/path, verified MIME, byte size, width, height, non-empty `alt_text`, and `uploaded_by` in `media`.
-- Enforce non-empty, meaningful `alt_text` centrally in the `media` record and reference that record from About, posts, events, programs, gallery items, the site logo, and QRIS donation methods.
-- Only promote an image to the public bucket as part of publishing content that references it. A public object can remain reachable if content is later unpublished, so only promote images approved to remain public.
-- On replacement or permanent Trash purge, clean up unreferenced objects through a trusted operation after checking content and revision references. Never delete an object still used by another record.
+- Enforce the 10 MiB compressed size limit and 1600px longest edge. The browser decodes and resizes, attempts WebP encoding, and falls back to an allowed JPEG or PNG encoding when needed. The server independently verifies file signature against the claimed MIME type and checks encoded dimensions; never trust the extension or client MIME claim alone.
+- Generate opaque object names; never use the submitted filename as a storage path. Store the exact bucket/path, verified MIME, byte size, width, height, non-empty `alt_text`, optional caption, and `uploaded_by` in `media`.
+- Enforce non-empty, meaningful `alt_text` centrally in the `media` record and reference that record from About, posts, events, programs, gallery albums and items, the site logo, and QRIS donation methods.
+- Media deletion checks references across content before removing the metadata row, with database foreign keys as a final guard. Delete the Storage object only after the row is safely removed; report storage cleanup errors explicitly.
 
 ## Rich text and link rendering
 

@@ -93,6 +93,8 @@ Trash retains deleted content for 30 days and supports restore before permanent 
 
 Phase 5 content routes are `/admin/posts`, `/admin/events`, `/admin/programs`, `/admin/about`, `/admin/schedules`, `/admin/announcements`, `/admin/faqs`, and `/admin/quotes`. Editors and owners must have an active profile and an `aal2` session. Long-form editing submits allowlisted HTML that is converted server-side to validated Tiptap JSON before any database write; raw HTML is never stored.
 
+Phase 6 media and gallery routes are `/admin/media`, `/admin/gallery`, and `/admin/gallery/[id]`. The media library accepts JPEG, PNG, and WebP files up to 10 MiB, processes images in the browser to a maximum 1600px edge, and requires explicit confirmation before an image is stored in the publicly readable `public-images` bucket. Donation images use the private `private-donations` bucket and may only be uploaded and managed by owners; a published donation QR may be read through a short-lived signed URL. Media records require alternative text and cannot be deleted while referenced. Gallery albums and photos support ordering, publication, Trash, and restore.
+
 ## Functional requirements and acceptance criteria
 
 ### Public experience
@@ -116,6 +118,8 @@ Phase 5 content routes are `/admin/posts`, `/admin/events`, `/admin/programs`, `
 - Every exposed database table has RLS. Anonymous read access is limited to published, non-trashed public content and explicitly public settings.
 - A trashed item can be restored for 30 days. Authorized staff can restore a prior version. Expired trash is purged according to the retention policy.
 - Uploads are constrained by type, size, ownership, and path. Public assets have meaningful alt text unless explicitly decorative.
+- Editors and owners can select or upload general images for About, posts, events, programs, and gallery items. Gallery albums can select a cover image and manage multiple photos with captions and display order.
+- Donation media uploads and management are owner-only. Publicly readable general images are clearly identified and require confirmation before upload.
 
 ### Mobile, accessibility, and usability
 

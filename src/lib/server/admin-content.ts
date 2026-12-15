@@ -3,6 +3,8 @@ import type { Actions, RequestEvent } from '@sveltejs/kit';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { id as copy } from '#lib/i18n/id.js';
 import { formatRichText, isValidRichTextDocument, sanitizeRichTextHtml } from '#lib/rich-text.js';
+import { loadPublicPickerMedia } from '#lib/server/media.js';
+import type { PickerMedia } from '#lib/server/media.js';
 import type { Database, Json, Profile } from '#lib/types/database.js';
 
 type ContentKey =
@@ -18,7 +20,8 @@ type FieldKind =
 	| 'datetime'
 	| 'time'
 	| 'number'
-	| 'url';
+	| 'url'
+	| 'media';
 
 export type AdminField = {
 	name: string;
@@ -66,6 +69,7 @@ const definitions: Record<ContentKey, ContentDefinition> = {
 			{ name: 'title', label: c.title, kind: 'text', required: true },
 			{ name: 'slug', label: c.slug, kind: 'slug', help: c.slugHelp },
 			{ name: 'excerpt', label: c.excerpt, kind: 'textarea', required: true },
+			{ name: 'cover_media_id', label: copy.admin.media.title, kind: 'media' },
 			{ name: 'bodyHtml', label: c.body, kind: 'richtext', required: true, help: c.bodyHelp },
 			{ name: 'author_display_name', label: c.author, kind: 'text' },
 			{ name: 'seo_title', label: c.seoTitle, kind: 'text' },
@@ -94,6 +98,7 @@ const definitions: Record<ContentKey, ContentDefinition> = {
 			{ name: 'title', label: c.title, kind: 'text', required: true },
 			{ name: 'slug', label: c.slug, kind: 'slug', help: c.slugHelp },
 			{ name: 'summary', label: c.summary, kind: 'textarea', required: true },
+			{ name: 'cover_media_id', label: copy.admin.media.title, kind: 'media' },
 			{ name: 'bodyHtml', label: c.body, kind: 'richtext', required: true, help: c.bodyHelp },
 			{ name: 'starts_at', label: c.startsAt, kind: 'datetime', required: true },
 			{ name: 'ends_at', label: c.endsAt, kind: 'datetime', required: true },
@@ -129,6 +134,7 @@ const definitions: Record<ContentKey, ContentDefinition> = {
 			{ name: 'title', label: c.title, kind: 'text', required: true },
 			{ name: 'slug', label: c.slug, kind: 'slug', help: c.slugHelp },
 			{ name: 'summary', label: c.summary, kind: 'textarea', required: true },
+			{ name: 'cover_media_id', label: copy.admin.media.title, kind: 'media' },
 			{ name: 'bodyHtml', label: c.body, kind: 'richtext', required: true, help: c.bodyHelp },
 			{ name: 'schedule_label', label: c.scheduleSummary, kind: 'text' },
 			{ name: 'location', label: c.location, kind: 'text' },
@@ -157,6 +163,7 @@ const definitions: Record<ContentKey, ContentDefinition> = {
 		fields: [
 			{ name: 'title', label: c.title, kind: 'text', required: true },
 			{ name: 'lead', label: c.lead, kind: 'textarea' },
+			{ name: 'hero_media_id', label: copy.admin.media.title, kind: 'media' },
 			{ name: 'bodyHtml', label: c.body, kind: 'richtext', required: true, help: c.bodyHelp },
 			{ name: 'is_published', label: c.isPublished, kind: 'checkbox' }
 		]
@@ -294,6 +301,7 @@ export function revisionEntityId(key: ContentKey, idValue: string): string {
 export async function loadContentPage(client: Client, resource: ContentDefinition, url: URL) {
 	const timezone = await getTimezone(client);
 	if (resource.key === 'about') {
+		const media = await loadPublicPickerMedia(client);
 		const { data, error: queryError } = await client
 			.from('about_page')
 			.select('*')
@@ -305,7 +313,8 @@ export async function loadContentPage(client: Client, resource: ContentDefinitio
 			resource,
 			timezone,
 			record: data ? toAdminRecord(data) : null,
-			revisions: []
+			revisions: [],
+			media
 		};
 	}
 
@@ -418,6 +427,7 @@ export async function loadContentForm(
 	idValue: string | null
 ) {
 	const timezone = await getTimezone(client);
+	const media = await loadPublicPickerMedia(client);
 	if (resource.key === 'about') {
 		const { data, error: queryError } = await client
 			.from('about_page')
@@ -431,18 +441,19 @@ export async function loadContentForm(
 			resource,
 			timezone,
 			record: data ? toAdminRecord(data) : null,
-			revisions
+			revisions,
+			media
 		};
 	}
 	if (!idValue) {
-		return { mode: 'form' as const, resource, timezone, record: null, revisions: [] };
+		return { mode: 'form' as const, resource, timezone, record: null, revisions: [], media };
 	}
 	if (!/^[0-9a-f-]{36}$/i.test(idValue)) error(404, copy.admin.content.notFound);
 
 	const row = await getRecord(client, resource.key, idValue);
 	if (!row) error(404, copy.admin.content.notFound);
 	const revisions = await loadRevisions(client, resource.table, idValue);
-	return { mode: 'form' as const, resource, timezone, record: row, revisions };
+	return { mode: 'form' as const, resource, timezone, record: row, revisions, media };
 }
 
 export async function saveContent(
@@ -464,6 +475,14 @@ export async function saveContent(
 	}
 
 	const values = parsed.values;
+	const mediaErrors = await validatePickerMediaFields(client, resource, values);
+	if (Object.keys(mediaErrors).length > 0) {
+		return fail(400, {
+			message: copy.admin.content.actionFailed,
+			errors: mediaErrors,
+			values: parsed.submittedValues
+		});
+	}
 	const existing = idValue ? await getRecord(client, resource.key, idValue) : null;
 	if (idValue && !existing) error(404, copy.admin.content.notFound);
 	if (existing?.published_at && typeof existing.published_at === 'string') {
@@ -621,6 +640,14 @@ export async function restoreRevision(
 		}
 		parsed.values.slug = slug;
 	}
+	const mediaErrors = await validatePickerMediaFields(client, resource, parsed.values);
+	if (Object.keys(mediaErrors).length > 0) {
+		return fail(400, {
+			message: copy.admin.content.actionFailed,
+			errors: mediaErrors,
+			values: parsed.submittedValues
+		});
+	}
 	const payload = buildPayload(
 		resource.key,
 		parsed.values,
@@ -667,6 +694,7 @@ export type ContentPageData =
 			timezone: string;
 			record: AdminRecord | null;
 			revisions: AdminRecord[];
+			media: PickerMedia[];
 	  };
 
 export type ContentFormResult = {
@@ -920,6 +948,7 @@ function buildPayload(
 					slug: valueString(values.slug),
 					excerpt: valueString(values.excerpt),
 					body: valueJson(values.body),
+					cover_media_id: optionalText(values.cover_media_id),
 					author_display_name: optionalText(values.author_display_name),
 					seo_title: valueString(values.seo_title),
 					seo_description: valueString(values.seo_description),
@@ -941,6 +970,7 @@ function buildPayload(
 					ends_at: valueString(values.ends_at),
 					venue: valueString(values.venue),
 					address: optionalText(values.address),
+					cover_media_id: optionalText(values.cover_media_id),
 					volunteer_url: valueBoolean(values.volunteer_enabled)
 						? optionalText(values.volunteer_url)
 						: null,
@@ -968,6 +998,7 @@ function buildPayload(
 					body: valueJson(values.body),
 					schedule_label: optionalText(values.schedule_label),
 					location: optionalText(values.location),
+					cover_media_id: optionalText(values.cover_media_id),
 					seo_title: valueString(values.seo_title),
 					seo_description: valueString(values.seo_description),
 					status: valueString(values.status) === 'published' ? 'published' : 'draft',
@@ -984,6 +1015,7 @@ function buildPayload(
 					title: valueString(values.title),
 					lead: valueString(values.lead),
 					body: valueJson(values.body),
+					hero_media_id: optionalText(values.hero_media_id),
 					is_published: valueBoolean(values.is_published),
 					updated_by: actorId
 				}
@@ -1547,4 +1579,27 @@ function requireClient(client: Client | null): Client {
 function requireProfile(profile: Profile | null): Profile {
 	if (!profile?.is_active) error(403, c.errors.staffRequired);
 	return profile;
+}
+
+async function validatePickerMediaFields(
+	client: Client,
+	resource: ContentDefinition,
+	values: FormValues
+) {
+	const errors: Record<string, string> = {};
+	for (const field of resource.fields) {
+		if (field.kind !== 'media') continue;
+		const mediaId = optionalText(values[field.name]);
+		if (!mediaId) continue;
+		const { data, error: queryError } = await client
+			.from('media')
+			.select('storage_bucket')
+			.eq('id', mediaId)
+			.maybeSingle();
+		if (queryError) error(503, copy.admin.media.unavailable);
+		if (data?.storage_bucket !== 'public-images' && data?.storage_bucket !== 'site-media-public') {
+			errors[field.name] = copy.admin.media.invalidType;
+		}
+	}
+	return errors;
 }
