@@ -1,6 +1,6 @@
 # OpenMonastery
 
-OpenMonastery is an MIT-licensed website template for Buddhist monasteries. The foundation includes the database schema, staff authentication with TOTP MFA, and an admin shell. Public product pages and content-management workflows remain to be implemented.
+OpenMonastery is an MIT-licensed website template for Buddhist monasteries. It includes a mobile-first Indonesian public site, staff-only administration with TOTP MFA, Supabase-backed content workflows, and operational deployment guidance.
 
 ## Requirements
 
@@ -30,6 +30,10 @@ npm run supabase:start
 npm run supabase:stop
 ```
 
+## Production deployment
+
+See the bilingual [deployment and operations runbook](./docs/DEPLOYMENT.md) for Supabase setup, the first owner account, hosting environment variables, backups, Storage monitoring, and MFA recovery.
+
 ## Checks
 
 ```sh
@@ -39,7 +43,7 @@ npm test
 npm run build
 ```
 
-`npm test` runs Vitest unit and integration tests, including server security-header coverage. Visual and mobile checks are performed manually.
+`npm test` runs Vitest tests, including server security-header, redirect, and SEO coverage. Visual and mobile checks are performed manually.
 
 ## GitHub repository security settings
 

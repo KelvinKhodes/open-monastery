@@ -17,7 +17,7 @@ The route loaders and server actions are the application boundary: they validate
 | `/` | Hero, schedule/address strip, upcoming events, programs, daily Dhamma quote, About, Articles, Gallery, volunteer CTA, in the specified order. |
 | `/tentang` | Published About page. |
 | `/program` and `/program/[slug]` | Published Programs and details. |
-| `/acara` and `/acara/[slug]` | Published Events and details, with the volunteer link shown only during its configured window. |
+| `/kegiatan` and `/kegiatan/[slug]` | Published Events and details, with the volunteer link shown only during its configured window. The legacy `/acara` paths redirect to `/kegiatan`. |
 | `/berita` and `/berita/[slug]` | News from `posts` where `type = 'news'`. |
 | `/artikel` and `/artikel/[slug]` | Articles from `posts` where `type = 'article'`. |
 | `/galeri` and `/galeri/[album-slug]` | Published gallery albums and their published items. |
@@ -443,12 +443,13 @@ Public image uploads are immediately public, so the admin interface warns and re
 ## Caching and revalidation
 
 - Admin pages, staff data, previews, drafts, and trash are private and must use `no-store` or equivalent private caching.
-- Public content may use a short CDN TTL. Invalidate affected paths after publish, unpublish, restore, or edit; an update to a shared setting invalidates all dependent routes.
+- Public read-only responses use `Cache-Control: public, max-age=60, stale-while-revalidate=300`. Preserve stricter private/no-store responses when a response sets cookies or otherwise contains private data. Invalidate affected paths after publish, unpublish, restore, or edit; an update to a shared setting invalidates all dependent routes.
 - Revalidate schedules and announcements no later than 30 seconds, and ensure the next start/end boundary is accounted for. The application evaluates timed visibility at request time so an active banner does not outlive its interval due to a stale cache.
 - Evaluate volunteer CTA availability at request time and revalidate the event page at its next volunteer opening or closing boundary; do not let the general content TTL keep a closed link visible.
 - Use a short public-content TTL (up to five minutes) for articles and evergreen content, with explicit invalidation after edits.
 - Cache public image assets as immutable only when the object path is content-addressed or otherwise never overwritten.
 - Keep cache policy behind a small application-level interface. Route code must not depend directly on Vercel-only cache APIs. The Vercel adapter implements the interface at launch; the Cloudflare adapter can implement the same contract.
+- Generate `/sitemap.xml` from known public routes and currently published, non-trashed content. Generate `/robots.txt` dynamically and disallow `/admin`; if Supabase is unavailable, retain the static public sitemap entries.
 
 ## Hosting adapter boundary
 

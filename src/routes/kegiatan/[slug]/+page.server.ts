@@ -12,7 +12,7 @@ export const load: PageServerLoad = async ({ locals, parent, params }) => {
 	const { settings } = await parent();
 	const event = await getPublicEvent(locals.supabase, params.slug);
 	if (!event) {
-		const destination = await getPublicRedirect(locals.supabase, `/kegiatan/${params.slug}`);
+		const destination = await getPublicRedirect(locals.supabase, `/acara/${params.slug}`);
 		if (destination) redirect(301, destination);
 		error(404, id.public.notFoundEvent);
 	}

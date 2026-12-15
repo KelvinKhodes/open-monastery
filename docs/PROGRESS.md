@@ -2,7 +2,7 @@
 
 ## Current status
 
-Phase 1 project skeleton, Phase 2 database foundation, Phase 3 staff authentication and admin shell, Phase 4 public website, Phase 5 content-management workflows, and Phase 6 media and gallery management are complete.
+Phases 1 through 8 are implementation-complete: project skeleton, database foundation, staff authentication and admin shell, public website, content-management workflows, media and gallery management, owner panel, and final hardening/deployment documentation.
 
 ## Phase 1 delivered
 
@@ -127,3 +127,18 @@ On the repository page, select **Settings > Security > Code security and analysi
 - `git diff --check` passed. The build was run with the repository-pinned Node.js runtime because the workspace's default Node.js 20 does not satisfy `package.json`'s Node.js `>=22.17.0` requirement.
 - Live Auth invitations, TOTP reset, RLS behavior, and migration execution were not integration-tested because no configured Supabase project or Docker-backed local stack was available.
 - Authenticated owner-route visual QA at 360 CSS pixels remains to be done against a disposable Supabase project. Static layouts use single-column mobile forms and controls with at least 48px height.
+
+## Phase 8 delivered
+
+- Added nonce-based SvelteKit CSP generation and server response headers for framing, content sniffing, referrers, browser permissions, and configured Supabase Auth/Storage origins.
+- Added active 301 redirect resolution before route handling, using public RLS reads from `redirects` and rejecting non-local, malformed, or looping destinations. Event redirects resolve against the schema's `/acara` paths while `/kegiatan` remains the implemented route.
+- Added generated `/sitemap.xml` and `/robots.txt`. The sitemap includes fixed public routes and only published, non-trashed content; it excludes admin paths and retains fixed public entries when Supabase is unavailable.
+- Applied `public, max-age=60, stale-while-revalidate=300` to cacheable public GET/HEAD responses while preserving private/no-store responses and setting all `/admin` responses to `no-store`.
+- Added the bilingual production runbook covering Supabase migrations and Storage, first-owner bootstrap and MFA, Vercel/Cloudflare/Node.js environment setup, backups, Storage monitoring, and MFA recovery. Linked it from `README.md`.
+- Added Vitest coverage for open-redirect rejection, response security/cache headers, and sitemap/robots generation.
+
+## Phase 8 validation and remaining operational work
+
+- Using Node.js `22.23.2`, `npm run lint`, `npm run typecheck`, `npm run test`, and `npm run build` passed. Vitest passed 9 files and 35 tests; `svelte-check` reported 0 errors and 0 warnings.
+- Production-preview smoke checks returned HTTP 200 for `/robots.txt` and `/sitemap.xml`, confirmed their Supabase-unavailable fallback, verified nonce CSP and public cache/security headers on `/`, and confirmed `/admin` errors return `Cache-Control: no-store`.
+- All code phases are complete. Live Supabase migrations, Auth/MFA workflows, redirect-table integration, and production-host configuration still require verification in a disposable Supabase project and the selected hosting account.

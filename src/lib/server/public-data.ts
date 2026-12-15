@@ -157,6 +157,48 @@ export const defaultSettings: PublicSettings = {
 	seo_description: 'Informasi kegiatan dan jadwal Vihara Manggala Utama.'
 };
 
+function hasControlCharacters(value: string): boolean {
+	for (const character of value) {
+		const code = character.charCodeAt(0);
+		if (code < 0x20 || code === 0x7f) return true;
+	}
+	return false;
+}
+
+export function isSafeRedirectPath(destination: string, sourcePath?: string): boolean {
+	if (
+		!destination.startsWith('/') ||
+		destination.startsWith('//') ||
+		destination.includes('//') ||
+		destination.includes('\\') ||
+		/[?#]/.test(destination) ||
+		hasControlCharacters(destination) ||
+		destination === sourcePath
+	) {
+		return false;
+	}
+
+	try {
+		const decodedDestination = decodeURIComponent(destination);
+		if (
+			!decodedDestination.startsWith('/') ||
+			decodedDestination.startsWith('//') ||
+			decodedDestination.includes('//') ||
+			decodedDestination.includes('\\') ||
+			/[?#]/.test(decodedDestination) ||
+			hasControlCharacters(decodedDestination)
+		) {
+			return false;
+		}
+		return (
+			new URL(destination, 'https://open-monastery.invalid').origin ===
+			'https://open-monastery.invalid'
+		);
+	} catch {
+		return false;
+	}
+}
+
 async function safeRead<T>(
 	client: Client,
 	label: string,
@@ -565,10 +607,5 @@ export async function getPublicRedirect(client: Client, oldPath: string): Promis
 		if (error) return { data: null, error };
 		return { data: data?.new_path ?? null, error: null };
 	});
-	return destination &&
-		destination.startsWith('/') &&
-		!destination.startsWith('//') &&
-		!destination.includes('\\')
-		? destination
-		: null;
+	return destination && isSafeRedirectPath(destination, oldPath) ? destination : null;
 }

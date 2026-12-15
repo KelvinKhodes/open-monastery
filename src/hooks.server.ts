@@ -1,29 +1,72 @@
 import type { Handle } from '@sveltejs/kit/hooks';
-import { error, redirect } from '@sveltejs/kit';
 import { PUBLIC_SUPABASE_PUBLISHABLE_KEY, PUBLIC_SUPABASE_URL } from '$app/env/public';
 import { resolveAdminGuard } from '#lib/server/auth-guard.js';
+import { applyResponseHardening, isAdminPath } from '#lib/server/http.js';
+import { getPublicRedirect } from '#lib/server/public-data.js';
 import { createServerSupabaseClient } from '#lib/server/supabase.js';
 
-const contentSecurityPolicy = [
-	"default-src 'self'",
-	"base-uri 'self'",
-	"object-src 'none'",
-	"frame-ancestors 'none'",
-	"form-action 'self'",
-	"script-src 'self' 'unsafe-inline'",
-	"style-src 'self' 'unsafe-inline'",
-	"frame-src 'self' https://www.google.com/maps/",
-	"img-src 'self' data: https://*.supabase.co",
-	"font-src 'self' data:",
-	"connect-src 'self' http://127.0.0.1:54321 http://localhost:54321 ws://127.0.0.1:54321 ws://localhost:54321 https://*.supabase.co wss://*.supabase.co"
-].join('; ');
+function hasControlCharacters(value: string): boolean {
+	for (const character of value) {
+		const code = character.charCodeAt(0);
+		if (code < 0x20 || code === 0x7f) return true;
+	}
+	return false;
+}
 
-function isAdminPath(pathname: string): boolean {
-	return pathname === '/admin' || pathname.startsWith('/admin/');
+function getRedirectLookupPath(pathname: string): string | null {
+	const match = /^\/(berita|artikel|acara|kegiatan|program|galeri)\/([^/]+)\/?$/.exec(pathname);
+	if (!match) return null;
+
+	let slug: string;
+	try {
+		slug = decodeURIComponent(match[2]);
+	} catch {
+		return null;
+	}
+	if (!slug || slug.includes('/') || slug.includes('\\') || hasControlCharacters(slug)) {
+		return null;
+	}
+
+	const section = match[1] === 'kegiatan' ? 'acara' : match[1];
+	return `/${section}/${slug}`;
 }
 
 function isAuthenticationPath(pathname: string): boolean {
 	return pathname === '/admin/login' || pathname === '/admin/mfa' || pathname === '/admin/invite';
+}
+
+function getApplicationRedirectDestination(destination: string): string {
+	return destination.replace(/^\/acara(?=\/)/, '/kegiatan');
+}
+
+function hardenResponse(response: Response, event: Parameters<Handle>[0]['event']): Response {
+	return applyResponseHardening(response, {
+		pathname: event.url.pathname,
+		method: event.request.method,
+		supabaseUrl: PUBLIC_SUPABASE_URL
+	});
+}
+
+function adminRedirect(
+	event: Parameters<Handle>[0]['event'],
+	status: number,
+	location: string
+): Response {
+	return hardenResponse(new Response(null, { status, headers: { Location: location } }), event);
+}
+
+function adminError(
+	event: Parameters<Handle>[0]['event'],
+	status: number,
+	message: string
+): Response {
+	return hardenResponse(
+		new Response(JSON.stringify({ message }), {
+			status,
+			headers: { 'Content-Type': 'application/json; charset=utf-8' }
+		}),
+		event
+	);
 }
 
 export const handle: Handle = async ({ event, resolve }) => {
@@ -38,23 +81,40 @@ export const handle: Handle = async ({ event, resolve }) => {
 		);
 	}
 
+	if (event.request.method === 'GET' || event.request.method === 'HEAD') {
+		const oldPath = getRedirectLookupPath(event.url.pathname);
+		if (oldPath) {
+			const destination = await getPublicRedirect(event.locals.supabase, oldPath);
+			if (destination) {
+				return hardenResponse(
+					new Response(null, {
+						status: 301,
+						headers: { Location: getApplicationRedirectDestination(destination) }
+					}),
+					event
+				);
+			}
+		}
+	}
+
 	if (isAdminPath(event.url.pathname) && !isAuthenticationPath(event.url.pathname)) {
 		const supabase = event.locals.supabase;
-		if (!supabase) error(503, 'Supabase Auth is not configured.');
+		if (!supabase) return adminError(event, 503, 'Supabase Auth is not configured.');
 
 		const { data: userData, error: userError } = await supabase.auth.getUser();
 		if (userError) {
 			if (userError.status === 400 || userError.status === 401 || userError.status === 403) {
-				redirect(303, '/admin/login');
+				return adminRedirect(event, 303, '/admin/login');
 			}
-			error(503, 'Supabase Auth could not verify this session.');
+			return adminError(event, 503, 'Supabase Auth could not verify this session.');
 		}
-		if (!userData.user) redirect(303, '/admin/login');
+		if (!userData.user) return adminRedirect(event, 303, '/admin/login');
 		event.locals.user = userData.user;
 
 		const { data: assuranceData, error: assuranceError } =
 			await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-		if (assuranceError) error(503, 'Supabase Auth could not verify this session.');
+		if (assuranceError)
+			return adminError(event, 503, 'Supabase Auth could not verify this session.');
 
 		event.locals.assuranceLevel = assuranceData.currentLevel;
 		let profile = null;
@@ -64,7 +124,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 				.select('*')
 				.eq('id', userData.user.id)
 				.maybeSingle();
-			if (profileError) error(503, 'The staff profile could not be verified.');
+			if (profileError) return adminError(event, 503, 'The staff profile could not be verified.');
 			profile = data;
 		}
 
@@ -75,23 +135,19 @@ export const handle: Handle = async ({ event, resolve }) => {
 			pathname: event.url.pathname
 		});
 
-		if (guard.action === 'login') redirect(303, '/admin/login');
-		if (guard.action === 'mfa') redirect(303, '/admin/mfa');
+		if (guard.action === 'login') return adminRedirect(event, 303, '/admin/login');
+		if (guard.action === 'mfa') return adminRedirect(event, 303, '/admin/mfa');
 		if (guard.action === 'sign-out') {
 			const { error: signOutError } = await supabase.auth.signOut();
-			if (signOutError) error(503, 'The inactive staff session could not be closed.');
-			redirect(303, '/admin/login');
+			if (signOutError)
+				return adminError(event, 503, 'The inactive staff session could not be closed.');
+			return adminRedirect(event, 303, '/admin/login');
 		}
-		if (guard.action === 'forbidden') error(403, 'Akses ini hanya tersedia untuk pengelola.');
+		if (guard.action === 'forbidden')
+			return adminError(event, 403, 'Akses ini hanya tersedia untuk pengelola.');
 
 		event.locals.profile = guard.profile;
 	}
-
 	const response = await resolve(event);
-	if (isAdminPath(event.url.pathname)) response.headers.set('Cache-Control', 'no-store');
-	response.headers.set('Content-Security-Policy', contentSecurityPolicy);
-	response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-	response.headers.set('X-Content-Type-Options', 'nosniff');
-
-	return response;
+	return hardenResponse(response, event);
 };

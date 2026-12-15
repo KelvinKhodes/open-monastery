@@ -28,6 +28,7 @@ Protect staff accounts and private drafts, prevent unauthorized publication or c
 | Secret key exposure or RLS bypass | Publishable key in browser and ordinary data operations; secret key only in trusted server code for narrowly scoped elevated tasks. Authorize and validate each elevated operation explicitly because secret-key clients can bypass RLS. Never use legacy `anon` or `service_role` keys. Do not log environment values. |
 | Stale public content after an edit | Invalidate dependent pages on changes. Use short caching for schedules and timed announcements; evaluate their active window on each request. |
 | Forged or open redirect links | Validate external links at write and render time. Permit HTTPS only for external links; volunteer URLs must use `forms.gle` or `docs.google.com/forms`. |
+| Browser-side content injection or framing | Apply a nonce-based Content Security Policy, deny framing, disable content sniffing, set a strict referrer policy, and restrict unused browser capabilities. Extend Supabase resource origins only from the validated configured Supabase URL. |
 
 ## Identity, roles, and MFA
 
@@ -120,5 +121,6 @@ Phase 6 uses a public `public-images` bucket for general content and gallery upl
 - Keep secrets out of browser bundles, logs, screenshots, public responses, and source control.
 - Validate and authorize input on server boundaries; use parameterized database operations.
 - Keep operational logs free of passwords, MFA secrets, full tokens, and unnecessary personal data. Use `audit_logs` triggers for database changes to roles, donation information, and site settings.
+- Public read-only responses use a short cache lifetime; every `/admin` response is `no-store`. The dynamic sitemap contains only known public routes and explicitly filtered published records, and `robots.txt` disallows admin routes.
 - Review RLS and Storage policies for anonymous, editor, and owner access in tests. Never disable RLS, weaken a policy, or skip a failing test to get a green result. Stop and ask for guidance instead.
 - Before using a security-sensitive library API, inspect the installed version and read its current documentation. Ask before adding a dependency.
