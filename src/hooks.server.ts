@@ -12,6 +12,7 @@ const contentSecurityPolicy = [
 	"form-action 'self'",
 	"script-src 'self' 'unsafe-inline'",
 	"style-src 'self' 'unsafe-inline'",
+	"frame-src 'self' https://www.google.com/maps/",
 	"img-src 'self' data: https://*.supabase.co",
 	"font-src 'self' data:",
 	"connect-src 'self' http://127.0.0.1:54321 http://localhost:54321 ws://127.0.0.1:54321 ws://localhost:54321 https://*.supabase.co wss://*.supabase.co"
@@ -22,7 +23,7 @@ function isAdminPath(pathname: string): boolean {
 }
 
 function isAuthenticationPath(pathname: string): boolean {
-	return pathname === '/admin/login' || pathname === '/admin/mfa';
+	return pathname === '/admin/login' || pathname === '/admin/mfa' || pathname === '/admin/invite';
 }
 
 export const handle: Handle = async ({ event, resolve }) => {

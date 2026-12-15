@@ -10,8 +10,10 @@ type SettingsRow = Pick<
 	| 'tagline'
 	| 'address'
 	| 'phone'
+	| 'contact_whatsapp'
 	| 'contact_email'
 	| 'public_map_url'
+	| 'map_embed_url'
 	| 'social_links'
 	| 'theme_preset'
 	| 'timezone'
@@ -143,8 +145,10 @@ export const defaultSettings: PublicSettings = {
 	tagline: 'Ruang belajar, berlatih, dan bertumbuh bersama',
 	address: '',
 	phone: null,
+	contact_whatsapp: null,
 	contact_email: null,
 	public_map_url: null,
+	map_embed_url: null,
 	social_links: [],
 	theme_preset: 'manggala',
 	timezone: 'Asia/Jakarta',
@@ -178,7 +182,7 @@ export async function getPublicSettings(client: Client): Promise<PublicSettings>
 		supabase
 			.from('site_settings')
 			.select(
-				'site_name,tagline,address,phone,contact_email,public_map_url,social_links,theme_preset,timezone,locale,seo_title,seo_description'
+				'site_name,tagline,address,phone,contact_whatsapp,contact_email,public_map_url,map_embed_url,social_links,theme_preset,timezone,locale,seo_title,seo_description'
 			)
 			.eq('id', true)
 			.maybeSingle()
@@ -187,8 +191,23 @@ export async function getPublicSettings(client: Client): Promise<PublicSettings>
 	return {
 		...defaultSettings,
 		...settings,
+		map_embed_url: isGoogleMapsEmbedUrl(settings.map_embed_url) ? settings.map_embed_url : null,
 		theme_preset: isThemePreset(settings.theme_preset) ? settings.theme_preset : 'manggala'
 	};
+}
+
+function isGoogleMapsEmbedUrl(value: string | null): boolean {
+	if (!value) return false;
+	try {
+		const url = new URL(value);
+		return (
+			url.protocol === 'https:' &&
+			url.hostname === 'www.google.com' &&
+			url.pathname === '/maps/embed'
+		);
+	} catch {
+		return false;
+	}
 }
 
 function isThemePreset(value: string): value is PublicSettings['theme_preset'] {

@@ -26,8 +26,30 @@
 						{id.public.map}
 					</a>
 				{/if}
+				{#if data.settings.map_embed_url}
+					<iframe
+						class="map-embed"
+						src={data.settings.map_embed_url}
+						title={id.public.mapEmbed}
+						loading="lazy"
+						referrerpolicy="no-referrer-when-downgrade"
+					></iframe>
+				{/if}
 				{#if data.settings.phone}
 					<p><a href={`tel:${data.settings.phone}`}>{id.public.phone}: {data.settings.phone}</a></p>
+				{/if}
+				{#if data.settings.contact_whatsapp}
+					<!-- The destination is derived from a digits-only WhatsApp number. -->
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+					<p>
+						<a
+							href={`https://wa.me/${data.settings.contact_whatsapp.replace(/\D/g, '')}`}
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							{id.public.whatsapp}: {data.settings.contact_whatsapp}
+						</a>
+					</p>
 				{/if}
 				{#if data.settings.contact_email}
 					<p>
@@ -37,6 +59,22 @@
 					</p>
 				{/if}
 			</section>
+
+			<style>
+				.contact-grid,
+				.content-card {
+					min-width: 0;
+				}
+
+				.map-embed {
+					display: block;
+					width: 100%;
+					min-height: 16rem;
+					margin-block: 1rem;
+					border: 0;
+					border-radius: 0.75rem;
+				}
+			</style>
 			<section class="content-card">
 				<h2>{id.public.schedule}</h2>
 				{#if data.schedules.length > 0}

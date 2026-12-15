@@ -111,3 +111,19 @@ On the repository page, select **Settings > Security > Code security and analysi
 
 - With Node.js `22.24.0`, `npm run lint`, `npm run typecheck`, `npm run test`, and `npm run build` all passed. `svelte-check` reported 0 errors and 0 warnings; Vitest passed 6 files and 21 tests.
 - Docker and a configured Supabase staff session were unavailable. The migration and pgTAP/RLS checks, authenticated media/gallery workflows, and 360px admin visual inspection still need verification against a disposable Supabase project before release.
+
+## Phase 7 delivered
+
+- Added owner-only donation, site settings, staff management, and read-only audit routes. Each loader and action verifies the current Auth user, AAL2, and a freshly-read active owner profile.
+- Added donation-method CRUD, publication, ordering, Trash and 30-day restore, with private QRIS media selection through the existing validated upload flow.
+- Added singleton settings editing for identity, contact channels, map URLs, social links, theme, timezone, and SEO metadata. Public WhatsApp display and the constrained Google Maps embed are wired into the site.
+- Added staff invitations through a server-only Supabase Auth admin client, role and active-state management, and TOTP factor reset. Self-demotion/deactivation is denied, and a database advisory lock protects the last active owner from concurrent demotion or deactivation.
+- Added a filterable, read-only audit viewer with Indonesian summaries and escaped JSON before/after details. Centralized all new launch UI strings and documented the Phase 7 security and design rules.
+- Added Vitest coverage for owner authorization, self/last-owner protections, and audit summaries and filters.
+
+## Phase 7 validation and remaining work
+
+- With Node.js `22.23.2` from `.nvmrc`, `npm run lint`, `npm run typecheck`, `npm run test`, and `npm run build` passed. `svelte-check` reported 0 errors and 0 warnings; Vitest passed 7 files and 27 tests.
+- `git diff --check` passed. The build was run with the repository-pinned Node.js runtime because the workspace's default Node.js 20 does not satisfy `package.json`'s Node.js `>=22.17.0` requirement.
+- Live Auth invitations, TOTP reset, RLS behavior, and migration execution were not integration-tested because no configured Supabase project or Docker-backed local stack was available.
+- Authenticated owner-route visual QA at 360 CSS pixels remains to be done against a disposable Supabase project. Static layouts use single-column mobile forms and controls with at least 48px height.

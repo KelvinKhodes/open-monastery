@@ -26,8 +26,16 @@
 		{ href: resolve('/admin/media'), label: id.admin.media.title },
 		{ href: resolve('/admin/gallery'), label: id.admin.gallery.title }
 	];
+	const ownerLinks = [
+		{ href: resolve('/admin/donations'), label: id.admin.ownerPanel.navigation.donations },
+		{ href: resolve('/admin/settings'), label: id.admin.ownerPanel.navigation.settings },
+		{ href: resolve('/admin/users'), label: id.admin.ownerPanel.navigation.users },
+		{ href: resolve('/admin/audit'), label: id.admin.ownerPanel.navigation.audit }
+	];
 	let isAuthenticationPage = $derived(
-		page.url.pathname === '/admin/login' || page.url.pathname === '/admin/mfa'
+		page.url.pathname === '/admin/login' ||
+			page.url.pathname === '/admin/mfa' ||
+			page.url.pathname === '/admin/invite'
 	);
 </script>
 
@@ -55,6 +63,17 @@
 						{link.label}
 					</a>
 				{/each}
+				{#if data.profile?.role === 'owner'}
+					{#each ownerLinks as link (link.href)}
+						<a
+							class="nav-link"
+							href={link.href}
+							aria-current={page.url.pathname.startsWith(link.href) ? 'page' : undefined}
+						>
+							{link.label}
+						</a>
+					{/each}
+				{/if}
 			</nav>
 			<div class="sidebar-profile">
 				<span class="profile-name">{data.profile?.display_name}</span>

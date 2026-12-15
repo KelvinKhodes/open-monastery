@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { id } from '#lib/i18n/id.js';
 	import { processImage } from '#lib/media/image-processor.js';
 	import type { PageProps } from './$types';
@@ -10,7 +11,7 @@
 	let uploadForm: HTMLFormElement;
 	let uploadStatus = $state('');
 	let busy = $state(false);
-	let uploadBucket = $state('public-images');
+	let uploadBucket = $derived(data.uploadBucket);
 	let records = $derived(
 		data.records.filter((record) => {
 			const matchesText = `${record.alt_text} ${record.caption}`
@@ -20,7 +21,6 @@
 			return matchesText && matchesBucket;
 		})
 	);
-
 	async function upload(event: SubmitEvent) {
 		event.preventDefault();
 		uploadStatus = '';
@@ -68,6 +68,9 @@
 <section class="media-page" aria-labelledby="media-title">
 	<p class="eyebrow">{id.admin.title}</p>
 	<h1 id="media-title">{c.title}</h1>
+	{#if data.uploadBucket === 'private-donations'}
+		<a class="back-link" href={resolve('/admin/donations')}>{c.backToDonations}</a>
+	{/if}
 	<p class="notice">{c.description}</p>
 	{#if data.role === 'owner'}<p class="notice">{c.privateDescription}</p>{/if}
 	{#if data.message}<p class="status" role="status">{data.message}</p>{/if}

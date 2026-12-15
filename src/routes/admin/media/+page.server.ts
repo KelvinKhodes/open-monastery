@@ -10,6 +10,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return {
 		records: await loadMediaLibrary(client, profile.role),
 		role: profile.role,
+		uploadBucket:
+			profile.role === 'owner' && url.searchParams.get('bucket') === 'private-donations'
+				? 'private-donations'
+				: 'public-images',
 		message:
 			url.searchParams.get('uploaded') === '1'
 				? c.uploaded

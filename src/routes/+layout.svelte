@@ -114,6 +114,17 @@
 						{#if data.settings.phone}
 							<a href={`tel:${data.settings.phone}`}>{id.public.phone}: {data.settings.phone}</a>
 						{/if}
+						{#if data.settings.contact_whatsapp}
+							<!-- The destination is derived from a digits-only WhatsApp number. -->
+							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+							<a
+								href={`https://wa.me/${data.settings.contact_whatsapp.replace(/\D/g, '')}`}
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								{id.public.whatsapp}
+							</a>
+						{/if}
 						{#if data.settings.contact_email}
 							<a href={`mailto:${data.settings.contact_email}`}>
 								{id.public.email}: {data.settings.contact_email}

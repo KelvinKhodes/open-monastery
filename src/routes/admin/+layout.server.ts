@@ -3,7 +3,7 @@ import type { LayoutServerLoad } from './$types';
 import { resolveAdminGuard } from '#lib/server/auth-guard.js';
 
 function isAuthenticationPath(pathname: string): boolean {
-	return pathname === '/admin/login' || pathname === '/admin/mfa';
+	return pathname === '/admin/login' || pathname === '/admin/mfa' || pathname === '/admin/invite';
 }
 
 export const load: LayoutServerLoad = async ({ locals, url }) => {

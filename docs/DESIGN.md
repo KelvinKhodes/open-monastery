@@ -54,6 +54,8 @@ Sky and lotus accents are for fills and decoration only, never text, icons, bord
 - Use touch-sized actions and responsive layouts. Replace wide tables on phones with stacked records or another no-horizontal-scroll representation.
 - Publish, unpublish, Trash, restore, and revision history actions have explicit text labels and confirmation for destructive or consequential changes.
 - Keep owner-only controls visibly identified, but still enforce authorization server-side.
+- Owner panels use stacked record cards and single-column forms at 360 CSS pixels. Staff deactivation, authenticator reset, donation account edits, and Trash actions include explicit, accessible confirmation text.
+- Audit entries use Indonesian action summaries and collapsible, escaped JSON payloads; do not expose audit mutations in the interface.
 
 ## Responsive and touch behavior
 

@@ -1,6 +1,14 @@
 import type { Profile } from '#lib/types/database.js';
 
-const ownerOnlyRoutes = ['/admin/donasi', '/admin/pengaturan', '/admin/pengguna'];
+const ownerOnlyRoutes = [
+	'/admin/donations',
+	'/admin/settings',
+	'/admin/users',
+	'/admin/audit',
+	'/admin/donasi',
+	'/admin/pengaturan',
+	'/admin/pengguna'
+];
 
 export type AdminGuardResult =
 	| { action: 'login' }

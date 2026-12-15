@@ -95,6 +95,8 @@ Phase 5 content routes are `/admin/posts`, `/admin/events`, `/admin/programs`, `
 
 Phase 6 media and gallery routes are `/admin/media`, `/admin/gallery`, and `/admin/gallery/[id]`. The media library accepts JPEG, PNG, and WebP files up to 10 MiB, processes images in the browser to a maximum 1600px edge, and requires explicit confirmation before an image is stored in the publicly readable `public-images` bucket. Donation images use the private `private-donations` bucket and may only be uploaded and managed by owners; a published donation QR may be read through a short-lived signed URL. Media records require alternative text and cannot be deleted while referenced. Gallery albums and photos support ordering, publication, Trash, and restore.
 
+Phase 7 owner-only routes are `/admin/donations`, `/admin/settings`, `/admin/users`, and `/admin/audit`. Each loader and mutation verifies an active owner profile and `aal2` assurance on the server. Donation methods support bank transfer and QRIS details, private QR image selection, publication, ordering, Trash, and 30-day restore. Site settings are a singleton editor for public identity, contact channels, map URLs, social links, theme preset, timezone, and SEO metadata. Owners can invite staff, update roles and active status, and reset another staff member's TOTP factors. Owners cannot change their own role or active status or deactivate/demote the last active owner. The audit viewer is read-only and filters tracked changes by table, action, actor, and date.
+
 ## Functional requirements and acceptance criteria
 
 ### Public experience
@@ -120,6 +122,8 @@ Phase 6 media and gallery routes are `/admin/media`, `/admin/gallery`, and `/adm
 - Uploads are constrained by type, size, ownership, and path. Public assets have meaningful alt text unless explicitly decorative.
 - Editors and owners can select or upload general images for About, posts, events, programs, and gallery items. Gallery albums can select a cover image and manage multiple photos with captions and display order.
 - Donation media uploads and management are owner-only. Publicly readable general images are clearly identified and require confirmation before upload.
+- Owner-only actions re-check the protected profile and `aal2` assurance before each mutation. Staff deactivation, TOTP reset, donation account edits, and Trash actions require an explicit confirmation.
+- The audit viewer displays append-only `audit_logs` data with escaped JSON before/after payloads. Application routes cannot create, edit, or delete audit entries.
 
 ### Mobile, accessibility, and usability
 

@@ -56,6 +56,10 @@ describe('admin access guard', () => {
 
 	it('blocks editors from owner-only routes and allows owners', () => {
 		expect(isOwnerOnlyRoute('/admin/donasi')).toBe(true);
+		expect(isOwnerOnlyRoute('/admin/donations')).toBe(true);
+		expect(isOwnerOnlyRoute('/admin/settings')).toBe(true);
+		expect(isOwnerOnlyRoute('/admin/users')).toBe(true);
+		expect(isOwnerOnlyRoute('/admin/audit')).toBe(true);
 		expect(isOwnerOnlyRoute('/admin/pengaturan/identitas')).toBe(true);
 		expect(isOwnerOnlyRoute('/admin')).toBe(false);
 		expect(

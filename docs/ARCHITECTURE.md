@@ -40,10 +40,12 @@ The route loaders and server actions are the application boundary: they validate
 | `/admin/about` | Singleton About page editor. |
 | `/admin/schedules`, `/admin/announcements`, `/admin/faqs`, `/admin/quotes` | Schedule, timed announcement, FAQ, and Dhamma quote CRUD. |
 | `/admin/{posts,events,programs,schedules,announcements,faqs,quotes}/new` | Create content; records are edited at the matching route with their ID. |
-| `/admin/donasi` | Owner-only Donation information CRUD. |
-| `/admin/pengaturan`, `/admin/pengguna` | Owner-only Site settings and Users management. |
+| `/admin/donations` | Owner-only donation-method CRUD, publication, Trash, restore, and private QRIS media selection. |
+| `/admin/settings` | Owner-only singleton site settings editor. |
+| `/admin/users` | Owner-only staff invitation, role and active-state management, and TOTP reset. |
+| `/admin/audit` | Owner-only read-only audit log filters and payload inspection. |
 
-Admin route layouts must authorize every request server-side. The UI can hide unavailable actions for clarity, but that is not an authorization control.
+Admin route layouts must authorize every request server-side. Owner-only loaders and actions also re-fetch the active profile and `aal2` assurance before reads or mutations; the UI can hide unavailable actions for clarity, but that is not an authorization control. Trusted Auth administration uses a server-only client with `SUPABASE_SECRET_KEY` only for staff invitations, invitation rollback, and TOTP factor resets. Database mutations use the owner's session client and RLS.
 
 Before resolving a public content route that no longer exists, look up its normalized path in `redirects` and return the recorded 301 to its new path.
 
@@ -91,8 +93,10 @@ Exactly one row, enforced by `id = true`; all values are intended for public dis
 | `logo_media_id` | `uuid NULL`, foreign key to `media.id` with delete restrict |
 | `address` | `text NOT NULL DEFAULT ''` |
 | `phone` | `text NULL` |
+| `contact_whatsapp` | `text NULL`, phone characters only |
 | `contact_email` | `text NULL` |
 | `public_map_url` | `text NULL` |
+| `map_embed_url` | `text NULL`, HTTPS `www.google.com/maps/embed` URL only |
 | `social_links` | `jsonb NOT NULL DEFAULT '[]'`, validated array of labelled public URLs |
 | `theme_preset` | `text NOT NULL DEFAULT 'manggala'`, check `manggala`, `teratai`, `bodhi`, or `senja` |
 | `timezone` | `text NOT NULL DEFAULT 'Asia/Jakarta'`, validated IANA timezone |
@@ -103,7 +107,7 @@ Exactly one row, enforced by `id = true`; all values are intended for public dis
 | `created_at` | `timestamptz NOT NULL DEFAULT now()` |
 | `updated_at` | `timestamptz NOT NULL DEFAULT now()` |
 
-The table must contain no secret or private operational values because anonymous users may read public settings.
+The table must contain no secret or private operational values because anonymous users may read public settings. A map embed is rendered only from the constrained Google Maps embed URL, never from arbitrary HTML or an arbitrary iframe source.
 
 ### `about_page`
 
@@ -408,7 +412,7 @@ Append-only record of sensitive database mutations, written by triggers and read
 | `after_data` | `jsonb NULL`, allowlisted new values for insert/update |
 | `created_at` | `timestamptz NOT NULL DEFAULT now()` |
 
-Triggers on `profiles`, `donation_methods`, and `site_settings` insert audit rows in the same transaction as the change. Capture role/active-state changes and donation/settings values needed to establish what changed, but never passwords, MFA secrets, tokens, or unrelated personal data. Revoke direct `INSERT`, `UPDATE`, and `DELETE` from application roles; the trigger function is the sole writer. Do not cascade-delete audit history when a profile is removed.
+Triggers on `profiles`, `donation_methods`, and `site_settings` insert audit rows in the same transaction as the change. Capture role/active-state changes and donation/settings values needed to establish what changed, but never passwords, MFA secrets, tokens, or unrelated personal data. Revoke direct `INSERT`, `UPDATE`, and `DELETE` from application roles; the trigger function is the sole writer. Do not cascade-delete audit history when a profile is removed. Owners can filter at most the 200 newest entries by table, action, actor, and inclusive date range.
 
 ## Indexes and constraints
 

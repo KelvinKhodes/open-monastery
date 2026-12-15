@@ -23,8 +23,10 @@ type SiteSettingsRow = {
 	logo_media_id: string | null;
 	address: string;
 	phone: string | null;
+	contact_whatsapp: string | null;
 	contact_email: string | null;
 	public_map_url: string | null;
+	map_embed_url: string | null;
 	social_links: Json;
 	theme_preset: 'manggala' | 'teratai' | 'bodhi' | 'senja';
 	timezone: string;
@@ -275,7 +277,7 @@ type RedirectsRow = {
 	created_at: string;
 };
 
-type AuditLogsRow = {
+export type AuditLogsRow = {
 	id: string;
 	actor_profile_id: string | null;
 	action: 'insert' | 'update' | 'delete';

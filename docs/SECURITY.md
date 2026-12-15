@@ -35,7 +35,10 @@ Protect staff accounts and private drafts, prevent unauthorized publication or c
 - Every staff identity must enroll in TOTP MFA. Require an MFA-assured (`aal2`) session for all admin operations and staff data reads. Verify the supported assurance and session APIs against the installed Supabase version and its current documentation before implementation.
 - Store application role and `is_active` in `profiles`; do not trust user-editable JWT metadata for authorization. Re-check the active profile and role on protected operations.
 - Never allow a user to grant themselves a role, reactivate their own account, or disable the last active owner. Owner role management is performed through trusted server operations and audited.
-- Deactivating a profile also revokes active sessions where supported. RLS must deny future requests immediately when `is_active` is false.
+- `/admin/donations`, `/admin/settings`, `/admin/users`, and `/admin/audit` independently verify the current user, `aal2`, active profile, and `owner` role in every server loader and form action. Mutations re-read the profile before execution; RLS and database triggers remain authoritative.
+- Deactivating a profile makes future application and RLS requests fail immediately; the next protected admin request signs out that session. The last-owner guard serializes role and active-state changes with a transaction advisory lock so concurrent updates cannot remove the final active owner.
+- The server-only Supabase admin client uses `SUPABASE_SECRET_KEY` only for staff invitations, rollback of a failed invitation, and TOTP factor resets. Profile role and active-state writes use the owner session client under RLS. TOTP reset is limited to another existing staff profile and deletes only its TOTP factors.
+- Staff invitations use an invite callback that exchanges an Auth code or invite token hash on the server where available; the browser client handles Auth redirect fragments. The invited staff member sets a password and then enrolls TOTP before reaching protected admin routes.
 - Editors publish directly. No approval workflow exists. Owners have all editor capabilities plus Users, Site settings, and Donation management.
 
 ## Role permission matrix
@@ -84,6 +87,8 @@ Enable RLS on every application table and on relevant `storage.objects` rows. De
 | `audit_logs` | No access | Owners may select rows. No application role may insert, update, or delete; database triggers are the sole writers. |
 
 `audit_logs` is append-only. Triggers on `profiles`, `donation_methods`, and `site_settings` write the actor, operation, target, and allowlisted before/after fields in the same transaction. The trigger function must use a fixed safe search path, reject missing actor identity for tracked staff changes, and be the only function granted insert access. No application path may update or delete an audit record.
+
+The public settings allowlist includes the WhatsApp number and optional Google Maps embed URL. Validate `map_embed_url` as an HTTPS `www.google.com/maps/embed` URL in the database, server action, and public-data renderer, and restrict `frame-src` to that map origin/path. Do not accept custom embed HTML or arbitrary iframe sources.
 
 Policy helpers, if used, must be narrowly scoped, avoid recursive profile-policy evaluation, use a fixed safe search path when security-definer behavior is necessary, and have execution grants revoked from public roles. The helper must derive role from the protected profile and verify active status and MFA assurance. Review all grants and policies together; an RLS policy does not itself revoke an overly broad table grant.
 
