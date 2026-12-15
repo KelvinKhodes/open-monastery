@@ -23,7 +23,7 @@ export type PublicSettings = SettingsRow;
 
 export type PublicAnnouncement = Pick<
 	Database['public']['Tables']['announcements']['Row'],
-	'title' | 'message' | 'link_label' | 'link_url' | 'starts_at' | 'ends_at'
+	'title' | 'message' | 'link_label' | 'link_url' | 'starts_at' | 'ends_at' | 'severity'
 >;
 
 export type PublicPost = Pick<
@@ -37,6 +37,8 @@ export type PublicPost = Pick<
 	| 'cover_media_id'
 	| 'author_display_name'
 	| 'published_at'
+	| 'seo_title'
+	| 'seo_description'
 >;
 
 export type PublicEvent = Pick<
@@ -54,6 +56,8 @@ export type PublicEvent = Pick<
 	| 'volunteer_url'
 	| 'volunteer_open_at'
 	| 'volunteer_close_at'
+	| 'seo_title'
+	| 'seo_description'
 >;
 
 export type VolunteerStatus = 'none' | 'open' | 'not-open' | 'closed';
@@ -69,6 +73,8 @@ export type PublicProgram = Pick<
 	| 'location'
 	| 'cover_media_id'
 	| 'sort_order'
+	| 'seo_title'
+	| 'seo_description'
 >;
 
 export type PublicAlbum = Pick<
@@ -83,7 +89,15 @@ export type PublicGalleryItem = Pick<
 
 export type PublicSchedule = Pick<
 	Database['public']['Tables']['schedules']['Row'],
-	'id' | 'label' | 'details' | 'day_of_week' | 'start_time' | 'end_time' | 'location' | 'sort_order'
+	| 'id'
+	| 'label'
+	| 'category'
+	| 'details'
+	| 'day_of_week'
+	| 'start_time'
+	| 'end_time'
+	| 'location'
+	| 'sort_order'
 >;
 
 export type PublicFaq = Pick<
@@ -188,7 +202,7 @@ export async function getActiveAnnouncements(
 	const announcements = await safeRead(client, 'announcements', [], (supabase) =>
 		supabase
 			.from('announcements')
-			.select('title,message,link_label,link_url,starts_at,ends_at')
+			.select('title,message,link_label,link_url,starts_at,ends_at,severity')
 			.eq('is_published', true)
 			.is('deleted_at', null)
 			.lte('starts_at', now.toISOString())
@@ -257,7 +271,9 @@ export async function listPublicPosts(
 	return safeRead(client, `${type} posts`, [], (supabase) => {
 		let query = supabase
 			.from('posts')
-			.select('id,type,title,slug,excerpt,body,cover_media_id,author_display_name,published_at')
+			.select(
+				'id,type,title,slug,excerpt,body,cover_media_id,author_display_name,published_at,seo_title,seo_description'
+			)
 			.eq('type', type)
 			.eq('status', 'published')
 			.is('deleted_at', null)
@@ -280,7 +296,9 @@ export async function getPublicPost(
 	return safeRead(client, `${type} post detail`, null, (supabase) =>
 		supabase
 			.from('posts')
-			.select('id,type,title,slug,excerpt,body,cover_media_id,author_display_name,published_at')
+			.select(
+				'id,type,title,slug,excerpt,body,cover_media_id,author_display_name,published_at,seo_title,seo_description'
+			)
 			.eq('type', type)
 			.eq('slug', slug)
 			.eq('status', 'published')
@@ -296,7 +314,7 @@ export async function listPublicEvents(client: Client): Promise<PublicEvent[]> {
 		supabase
 			.from('events')
 			.select(
-				'id,title,slug,summary,body,starts_at,ends_at,venue,address,cover_media_id,volunteer_url,volunteer_open_at,volunteer_close_at'
+				'id,title,slug,summary,body,starts_at,ends_at,venue,address,cover_media_id,volunteer_url,volunteer_open_at,volunteer_close_at,seo_title,seo_description'
 			)
 			.eq('status', 'published')
 			.is('deleted_at', null)
@@ -311,7 +329,7 @@ export async function getPublicEvent(client: Client, slug: string): Promise<Publ
 		supabase
 			.from('events')
 			.select(
-				'id,title,slug,summary,body,starts_at,ends_at,venue,address,cover_media_id,volunteer_url,volunteer_open_at,volunteer_close_at'
+				'id,title,slug,summary,body,starts_at,ends_at,venue,address,cover_media_id,volunteer_url,volunteer_open_at,volunteer_close_at,seo_title,seo_description'
 			)
 			.eq('slug', slug)
 			.eq('status', 'published')
@@ -326,7 +344,9 @@ export async function listPublicPrograms(client: Client): Promise<PublicProgram[
 	return safeRead(client, 'programs', [], (supabase) =>
 		supabase
 			.from('programs')
-			.select('id,title,slug,summary,body,schedule_label,location,cover_media_id,sort_order')
+			.select(
+				'id,title,slug,summary,body,schedule_label,location,cover_media_id,sort_order,seo_title,seo_description'
+			)
 			.eq('status', 'published')
 			.is('deleted_at', null)
 			.lte('published_at', now)
@@ -342,7 +362,9 @@ export async function getPublicProgram(
 	return safeRead(client, 'program detail', null, (supabase) =>
 		supabase
 			.from('programs')
-			.select('id,title,slug,summary,body,schedule_label,location,cover_media_id,sort_order')
+			.select(
+				'id,title,slug,summary,body,schedule_label,location,cover_media_id,sort_order,seo_title,seo_description'
+			)
 			.eq('slug', slug)
 			.eq('status', 'published')
 			.is('deleted_at', null)
@@ -417,7 +439,7 @@ export async function listPublicSchedules(client: Client): Promise<PublicSchedul
 	return safeRead(client, 'schedules', [], (supabase) =>
 		supabase
 			.from('schedules')
-			.select('id,label,details,day_of_week,start_time,end_time,location,sort_order')
+			.select('id,label,category,details,day_of_week,start_time,end_time,location,sort_order')
 			.eq('is_published', true)
 			.is('deleted_at', null)
 			.order('day_of_week', { ascending: true })

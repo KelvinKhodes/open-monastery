@@ -142,6 +142,10 @@ button:focus-visible {
 	margin: 0.15rem 0;
 }
 
+.announcement-level {
+	font-weight: 700;
+}
+
 .announcement-dismiss {
 	min-height: 3rem;
 	flex: 0 0 auto;

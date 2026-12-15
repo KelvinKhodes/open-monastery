@@ -91,6 +91,8 @@ Admin CRUD menus: News, Articles, Events, Programs, Gallery, Schedules, Announce
 
 Trash retains deleted content for 30 days and supports restore before permanent deletion. Content version history supports restoring a previous version. The admin interface must be usable by touch and must not require hover, a precise pointer, or a wide desktop table.
 
+Phase 5 content routes are `/admin/posts`, `/admin/events`, `/admin/programs`, `/admin/about`, `/admin/schedules`, `/admin/announcements`, `/admin/faqs`, and `/admin/quotes`. Editors and owners must have an active profile and an `aal2` session. Long-form editing submits allowlisted HTML that is converted server-side to validated Tiptap JSON before any database write; raw HTML is never stored.
+
 ## Functional requirements and acceptance criteria
 
 ### Public experience

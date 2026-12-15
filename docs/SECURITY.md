@@ -102,6 +102,7 @@ Policy helpers, if used, must be narrowly scoped, avoid recursive profile-policy
 ## Rich text and link rendering
 
 - Store editor output as Tiptap JSON. JSON is untrusted input even when it came from the admin UI.
+- The admin editor submits HTML from its contenteditable surface. On every form submission, tokenize and convert it server-side using the same node, mark, attribute, and URL allowlist before writing JSON; discard script/style/embed elements and unsafe attributes. Never write submitted HTML to the database.
 - Validate the document against an explicit schema and size limit before saving and again before rendering. Allow only text, paragraphs, headings, lists, list items, blockquotes, emphasis, hard breaks, and links needed by content. Do not permit raw HTML, scripts, styles, iframes, arbitrary attributes, custom code, or embedded SVG.
 - Render supported JSON nodes as framework components or escaped text. Never use raw HTML injection as a shortcut.
 - Link URLs allow only approved `https:` and `mailto:` schemes. Reject `javascript:`, `data:`, protocol-relative URLs, control characters, and unsafe redirects. External links must be clearly identified and opened safely.

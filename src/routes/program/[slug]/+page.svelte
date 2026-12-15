@@ -12,11 +12,11 @@
 </script>
 
 <svelte:head>
-	<title>{data.program.title} | {data.settings.site_name}</title>
-	<meta name="description" content={data.program.summary} />
+	<title>{data.program.seo_title || data.program.title} | {data.settings.site_name}</title>
+	<meta name="description" content={data.program.seo_description || data.program.summary} />
 	<link rel="canonical" href={`${page.url.origin}/program/${data.program.slug}`} />
-	<meta property="og:title" content={data.program.title} />
-	<meta property="og:description" content={data.program.summary} />
+	<meta property="og:title" content={data.program.seo_title || data.program.title} />
+	<meta property="og:description" content={data.program.seo_description || data.program.summary} />
 	<meta property="og:type" content="article" />
 </svelte:head>
 

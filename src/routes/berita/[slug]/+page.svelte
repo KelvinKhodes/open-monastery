@@ -7,11 +7,11 @@
 </script>
 
 <svelte:head>
-	<title>{data.post.title} | {data.settings.site_name}</title>
-	<meta name="description" content={data.post.excerpt} />
+	<title>{data.post.seo_title || data.post.title} | {data.settings.site_name}</title>
+	<meta name="description" content={data.post.seo_description || data.post.excerpt} />
 	<link rel="canonical" href={`${page.url.origin}/berita/${data.post.slug}`} />
-	<meta property="og:title" content={data.post.title} />
-	<meta property="og:description" content={data.post.excerpt} />
+	<meta property="og:title" content={data.post.seo_title || data.post.title} />
+	<meta property="og:description" content={data.post.seo_description || data.post.excerpt} />
 	<meta property="og:type" content="article" />
 </svelte:head>
 

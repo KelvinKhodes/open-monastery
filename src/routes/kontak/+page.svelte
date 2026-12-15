@@ -44,10 +44,8 @@
 						{#each data.schedules as schedule (schedule.id)}
 							<li>
 								<strong>{id.public.dayNames[schedule.day_of_week - 1]}</strong>:
-								{schedule.label}, {schedule.start_time.slice(0, 5)} - {schedule.end_time.slice(
-									0,
-									5
-								)}
+								{schedule.category}, {schedule.label}, {schedule.start_time.slice(0, 5)} -
+								{schedule.end_time.slice(0, 5)}
 							</li>
 						{/each}
 					</ul>

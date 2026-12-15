@@ -2,7 +2,7 @@
 
 ## Current status
 
-Phase 1 project skeleton, Phase 2 database foundation, Phase 3 staff authentication and admin shell, and Phase 4 public website are complete. Admin content-management workflows remain unimplemented.
+Phase 1 project skeleton, Phase 2 database foundation, Phase 3 staff authentication and admin shell, Phase 4 public website, and Phase 5 content-management workflows are complete.
 
 ## Phase 1 delivered
 
@@ -37,7 +37,6 @@ On the repository page, select **Settings > Security > Code security and analysi
 
 ## Remaining work before release
 
-- Admin content-management workflows.
 - End-to-end authentication verification against a live Supabase project.
 - Authenticated dashboard and MFA visual QA; only the unauthenticated login page was checked at 360 CSS pixels.
 
@@ -84,3 +83,17 @@ On the repository page, select **Settings > Security > Code security and analysi
 - With Node.js `22.23.2`, `npm run lint`, `npm run typecheck`, `npm run test`, and `npm run build` all passed. Vitest passed 4 files and 12 tests; `svelte-check` reported 0 errors and 0 warnings.
 - Browser checked 360 CSS pixel behavior across public collection pages and aliases. No horizontal overflow was detected, the mobile menu opened with an updated expanded state, collection routes returned 200, and missing detail records returned 404 rather than 500.
 - No live Supabase project was configured, so public content, Storage media, and RLS behavior were not integration-tested. Verify with a disposable Supabase project and review contrast, keyboard behavior, and screen-reader output before release.
+
+## Phase 5 delivered
+
+- Added active-staff, `aal2`-protected admin CRUD routes for posts, events, programs, the About singleton, schedules, announcements, FAQs, and Dhamma quotes. News and Articles remain separated by post type.
+- Added responsive record cards and forms with status and Trash filters, explicit publish/restore/trash actions, 30-day restore checks, and revision history with restore actions.
+- Added slug generation with active-slug collision suffixes, event volunteer-window validation, SEO fields for posts/events/programs, schedule category, and announcement severity.
+- Added a keyboard-operable rich-text editor. Submitted HTML is converted server-side to allowlisted Tiptap JSON; active content and unsafe attributes are discarded before database writes.
+- Added a Phase 5 migration for SEO metadata, schedule category, and announcement severity, plus matching database types and public SEO/severity/category rendering.
+- Added Vitest coverage for form validation, slug normalization, sanitization on form submission, Trash retention, and revision identity helpers.
+
+## Phase 5 validation and remaining work
+
+- With Node.js `22.24.0`, `npm run lint`, `npm run typecheck`, `npm run test`, and `npm run build` all passed. `svelte-check` reported 0 errors and 0 warnings; Vitest passed 5 files and 16 tests.
+- Authenticated CRUD, RLS/revision behavior, and 360px visual inspection of admin routes require a configured Supabase staff session; verify these against a disposable Supabase project before release.

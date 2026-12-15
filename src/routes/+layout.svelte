@@ -37,6 +37,9 @@
 				<div class="announcement-inner">
 					<div>
 						<strong>{data.announcements[0].title}</strong>
+						<p class="announcement-level">
+							{id.public.announcementLevel[data.announcements[0].severity]}
+						</p>
 						<p>{data.announcements[0].message}</p>
 						{#if data.announcements[0].link_label && safeAnnouncementUrl(data.announcements[0].link_url)}
 							<!-- This link is schema-validated HTTPS and intentionally leaves the site. -->

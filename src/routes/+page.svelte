@@ -49,7 +49,8 @@
 					{#each data.schedules.slice(0, 3) as schedule (schedule.id)}
 						<p>
 							<strong>{id.public.dayNames[schedule.day_of_week - 1]}:</strong>
-							{schedule.label}, {schedule.start_time.slice(0, 5)} - {schedule.end_time.slice(0, 5)}
+							{schedule.category}, {schedule.label}, {schedule.start_time.slice(0, 5)} -
+							{schedule.end_time.slice(0, 5)}
 						</p>
 					{/each}
 				{:else}

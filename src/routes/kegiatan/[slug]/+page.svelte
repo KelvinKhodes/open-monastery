@@ -27,11 +27,11 @@
 </script>
 
 <svelte:head>
-	<title>{data.event.title} | {data.settings.site_name}</title>
-	<meta name="description" content={data.event.summary} />
+	<title>{data.event.seo_title || data.event.title} | {data.settings.site_name}</title>
+	<meta name="description" content={data.event.seo_description || data.event.summary} />
 	<link rel="canonical" href={`${page.url.origin}/kegiatan/${data.event.slug}`} />
-	<meta property="og:title" content={data.event.title} />
-	<meta property="og:description" content={data.event.summary} />
+	<meta property="og:title" content={data.event.seo_title || data.event.title} />
+	<meta property="og:description" content={data.event.seo_description || data.event.summary} />
 	<meta property="og:type" content="event" />
 </svelte:head>
 

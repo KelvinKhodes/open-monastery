@@ -32,9 +32,11 @@ The route loaders and server actions are the application boundary: they validate
 |---|---|
 | `/admin/login` | Staff sign-in and TOTP MFA challenge. No public registration. |
 | `/admin` | Staff dashboard. |
-| `/admin/berita`, `/admin/artikel` | Separate menus over the shared `posts` table. |
-| `/admin/acara`, `/admin/program`, `/admin/galeri`, `/admin/jadwal` | Event, Program, Gallery albums and items, and Schedule CRUD. |
-| `/admin/pengumuman`, `/admin/tentang`, `/admin/faq`, `/admin/kutipan` | Announcement, About, FAQ, and Quote CRUD. |
+| `/admin/posts` | News and Articles over the shared `posts` table, with type and status filters. |
+| `/admin/events`, `/admin/programs` | Event and Program CRUD with publishing and SEO metadata. |
+| `/admin/about` | Singleton About page editor. |
+| `/admin/schedules`, `/admin/announcements`, `/admin/faqs`, `/admin/quotes` | Schedule, timed announcement, FAQ, and Dhamma quote CRUD. |
+| `/admin/{posts,events,programs,schedules,announcements,faqs,quotes}/new` | Create content; records are edited at the matching route with their ID. |
 | `/admin/donasi` | Owner-only Donation information CRUD. |
 | `/admin/pengaturan`, `/admin/pengguna` | Owner-only Site settings and Users management. |
 
@@ -130,6 +132,8 @@ Shared News and Articles collection. `type = 'news'` is News; `type = 'article'`
 | `body` | `jsonb NOT NULL`, validated Tiptap document |
 | `cover_media_id` | `uuid NULL`, foreign key to `media.id` with delete restrict |
 | `author_display_name` | `text NULL` |
+| `seo_title` | `text NOT NULL DEFAULT ''` |
+| `seo_description` | `text NOT NULL DEFAULT ''` |
 | `status` | `text NOT NULL DEFAULT 'draft'`, check `draft` or `published` |
 | `published_at` | `timestamptz NULL` |
 | `created_by` | `uuid NOT NULL`, foreign key to `profiles.id` |
@@ -159,6 +163,8 @@ Stable UUID identity is intentional: a future v1.1 `volunteers` table can refere
 | `volunteer_url` | `text NULL`, HTTPS URL on `forms.gle` or `docs.google.com/forms` only |
 | `volunteer_open_at` | `timestamptz NULL` |
 | `volunteer_close_at` | `timestamptz NULL` |
+| `seo_title` | `text NOT NULL DEFAULT ''` |
+| `seo_description` | `text NOT NULL DEFAULT ''` |
 | `status` | `text NOT NULL DEFAULT 'draft'`, check `draft` or `published` |
 | `published_at` | `timestamptz NULL` |
 | `created_by` | `uuid NOT NULL`, foreign key to `profiles.id` |
@@ -180,6 +186,8 @@ When a volunteer URL is set, both volunteer dates are required and close must be
 | `body` | `jsonb NOT NULL`, validated Tiptap document |
 | `schedule_label` | `text NULL` |
 | `location` | `text NULL` |
+| `seo_title` | `text NOT NULL DEFAULT ''` |
+| `seo_description` | `text NOT NULL DEFAULT ''` |
 | `cover_media_id` | `uuid NULL`, foreign key to `media.id` with delete restrict |
 | `sort_order` | `integer NOT NULL DEFAULT 0` |
 | `status` | `text NOT NULL DEFAULT 'draft'`, check `draft` or `published` |
@@ -256,6 +264,7 @@ Weekly schedule used on Home and Contact. `day_of_week` follows ISO-8601: Monday
 |---|---|
 | `id` | `uuid` primary key, generated |
 | `label` | `text NOT NULL` |
+| `category` | `text NOT NULL DEFAULT 'Lainnya'` |
 | `details` | `text NULL` |
 | `day_of_week` | `smallint NOT NULL`, check 1 through 7 |
 | `start_time` | `time NOT NULL` |
@@ -278,6 +287,7 @@ Timed public banners. The active interval is start-inclusive and end-exclusive.
 | `id` | `uuid` primary key, generated |
 | `title` | `text NOT NULL` |
 | `message` | `text NOT NULL` |
+| `severity` | `text NOT NULL DEFAULT 'info'`, check `info`, `warning`, or `urgent` |
 | `link_label` | `text NULL` |
 | `link_url` | `text NULL`, validated HTTPS URL |
 | `starts_at` | `timestamptz NOT NULL` |

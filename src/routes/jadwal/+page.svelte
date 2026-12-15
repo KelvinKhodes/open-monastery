@@ -32,6 +32,7 @@
 							<div class="schedule-row">
 								<strong>{item.start_time.slice(0, 5)} - {item.end_time.slice(0, 5)}</strong>
 								<div>
+									<p><strong>{item.category}</strong></p>
 									<strong>{item.label}</strong>
 									{#if item.details}<p>{item.details}</p>{/if}
 									{#if item.location}<p>{item.location}</p>{/if}

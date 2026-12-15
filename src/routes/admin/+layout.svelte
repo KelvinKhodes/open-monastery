@@ -5,6 +5,25 @@
 	import { id } from '#lib/i18n/id.js';
 
 	let { children, data }: LayoutProps = $props();
+	const contentLinks = [
+		{ href: resolve('/admin/[resource]', { resource: 'posts' }), label: id.admin.content.posts },
+		{ href: resolve('/admin/[resource]', { resource: 'events' }), label: id.admin.content.events },
+		{
+			href: resolve('/admin/[resource]', { resource: 'programs' }),
+			label: id.admin.content.programs
+		},
+		{ href: resolve('/admin/[resource]', { resource: 'about' }), label: id.admin.content.about },
+		{
+			href: resolve('/admin/[resource]', { resource: 'schedules' }),
+			label: id.admin.content.schedules
+		},
+		{
+			href: resolve('/admin/[resource]', { resource: 'announcements' }),
+			label: id.admin.content.announcements
+		},
+		{ href: resolve('/admin/[resource]', { resource: 'faqs' }), label: id.admin.content.faqs },
+		{ href: resolve('/admin/[resource]', { resource: 'quotes' }), label: id.admin.content.quotes }
+	];
 	let isAuthenticationPage = $derived(
 		page.url.pathname === '/admin/login' || page.url.pathname === '/admin/mfa'
 	);
@@ -17,8 +36,23 @@
 		<aside class="admin-sidebar">
 			<a class="admin-brand" href={resolve('/admin')}>{id.brand}</a>
 			<p class="workspace-label">{id.admin.title}</p>
-			<nav aria-label="Navigasi admin">
-				<a class="nav-link" href={resolve('/admin')} aria-current="page">{id.admin.home}</a>
+			<nav aria-label={id.admin.navigation}>
+				<a
+					class="nav-link"
+					href={resolve('/admin')}
+					aria-current={page.url.pathname === '/admin' ? 'page' : undefined}
+				>
+					{id.admin.home}
+				</a>
+				{#each contentLinks as link (link.href)}
+					<a
+						class="nav-link"
+						href={link.href}
+						aria-current={page.url.pathname.startsWith(link.href) ? 'page' : undefined}
+					>
+						{link.label}
+					</a>
+				{/each}
 			</nav>
 			<div class="sidebar-profile">
 				<span class="profile-name">{data.profile?.display_name}</span>
@@ -151,6 +185,10 @@
 			padding: 0.85rem 1rem;
 			border-right: 0;
 			border-bottom: 1px solid var(--color-border);
+		}
+
+		nav {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 
 		.sidebar-profile {

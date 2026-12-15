@@ -57,6 +57,8 @@ type PostsRow = {
 	body: Json;
 	cover_media_id: string | null;
 	author_display_name: string | null;
+	seo_title: string;
+	seo_description: string;
 	status: 'draft' | 'published';
 	published_at: string | null;
 	created_by: string;
@@ -80,6 +82,8 @@ type EventsRow = {
 	volunteer_url: string | null;
 	volunteer_open_at: string | null;
 	volunteer_close_at: string | null;
+	seo_title: string;
+	seo_description: string;
 	status: 'draft' | 'published';
 	published_at: string | null;
 	created_by: string;
@@ -97,6 +101,8 @@ type ProgramsRow = {
 	body: Json;
 	schedule_label: string | null;
 	location: string | null;
+	seo_title: string;
+	seo_description: string;
 	cover_media_id: string | null;
 	sort_order: number;
 	status: 'draft' | 'published';
@@ -157,6 +163,7 @@ type MediaRow = {
 type SchedulesRow = {
 	id: string;
 	label: string;
+	category: string;
 	details: string | null;
 	day_of_week: number;
 	start_time: string;
@@ -177,6 +184,7 @@ type AnnouncementsRow = {
 	message: string;
 	link_label: string | null;
 	link_url: string | null;
+	severity: 'info' | 'warning' | 'urgent';
 	starts_at: string;
 	ends_at: string;
 	is_published: boolean;
